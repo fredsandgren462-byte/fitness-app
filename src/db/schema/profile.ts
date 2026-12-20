@@ -29,6 +29,13 @@ export const settings = sqliteTable('settings', {
   fatPct: real('fat_pct').notNull(),
   /** Explicit override: allow an energy target below estimated BMR. */
   allowBelowBmr: integer('allow_below_bmr', { mode: 'boolean' }).notNull(),
+  // Training (added in migration 0001; defaults fill existing rows).
+  effortScale: text('effort_scale').notNull().default('rir'),
+  barKg: real('bar_kg').notNull().default(20),
+  /** JSON array of plate sizes in kg, validated with Zod on read. */
+  platesKg: text('plates_kg').notNull().default('[25,20,15,10,5,2.5,1.25]'),
+  restCompoundS: integer('rest_compound_s').notNull().default(120),
+  restIsolationS: integer('rest_isolation_s').notNull().default(90),
   ...syncColumns(),
 });
 

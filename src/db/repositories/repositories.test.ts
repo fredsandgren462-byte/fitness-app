@@ -1,6 +1,6 @@
 import { createTestRepos } from '../../../test/db';
 import type { Profile } from '@/domain/profile/types';
-import { createChangeBus } from '../bus';
+import { createChangeBus, TABLES } from '../bus';
 import { InvalidAgeError, MissingDataError } from './actions';
 
 const profile: Profile = {
@@ -22,7 +22,7 @@ describe('migrations', () => {
         "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name not like '__drizzle%' order by name",
       )
       .all() as { name: string }[];
-    expect(tables.map((t) => t.name)).toEqual(['profile', 'settings', 'target', 'weight_entry']);
+    expect(tables.map((t) => t.name)).toEqual([...TABLES].sort());
   });
 });
 

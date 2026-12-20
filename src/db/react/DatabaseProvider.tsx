@@ -53,6 +53,7 @@ export function DatabaseProvider({
     // seed demo data after migrations and re-run when the database changes.
     migrate(db as Parameters<typeof migrate>[0], migrations)
       .then(() => {
+        value.repos.exercises.syncCatalog();
         onReady?.({ name, db, repos: value.repos });
         if (!cancelled) setStatus({ state: 'ready' });
       })

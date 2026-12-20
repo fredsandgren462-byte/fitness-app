@@ -1,5 +1,18 @@
 /** Tables that publish change events. Extend as tables are added. */
-export type TableName = 'profile' | 'settings' | 'target' | 'weight_entry';
+export const TABLES = [
+  'profile',
+  'settings',
+  'target',
+  'weight_entry',
+  'exercise',
+  'exercise_muscle',
+  'routine',
+  'routine_exercise',
+  'workout',
+  'workout_exercise',
+  'set_entry',
+] as const;
+export type TableName = (typeof TABLES)[number];
 
 type Listener = () => void;
 
