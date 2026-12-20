@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { Clock } from '@/domain/time/clock';
 import type { TableName } from '../bus';
 import type { Repos } from '../repositories';
 import { useDb } from './DatabaseProvider';
 
 export function useRepos(): Repos {
   return useDb().repos;
+}
+
+/** The app clock (Date.now on the phone, a fake in tests). */
+export function useClock(): Clock {
+  return useDb().clock;
 }
 
 /**

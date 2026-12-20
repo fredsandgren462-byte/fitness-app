@@ -22,6 +22,8 @@ export interface ValueStepperProps {
   decimals?: boolean;
   /** Value used by +/− when empty (e.g. 20 kg for an empty bar). */
   emptyBase?: number;
+  /** Shown greyed while empty (e.g. the default that applies). */
+  placeholder?: string;
   testID?: string;
 }
 
@@ -39,6 +41,7 @@ export function ValueStepper({
   max,
   decimals = false,
   emptyBase,
+  placeholder,
   testID,
 }: ValueStepperProps) {
   const { t } = useTranslation();
@@ -88,6 +91,8 @@ export function ValueStepper({
           testID={testID}
           accessibilityLabel={a11yLabel}
           value={text}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
           keyboardType={decimals ? 'decimal-pad' : 'number-pad'}
           inputMode={decimals ? 'decimal' : 'numeric'}
           returnKeyType="done"

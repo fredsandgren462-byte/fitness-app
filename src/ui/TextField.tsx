@@ -6,7 +6,13 @@ import { AppText } from './AppText';
 
 export interface TextFieldProps extends Pick<
   TextInputProps,
-  'placeholder' | 'autoFocus' | 'returnKeyType' | 'onSubmitEditing' | 'maxLength' | 'autoCapitalize'
+  | 'placeholder'
+  | 'autoFocus'
+  | 'returnKeyType'
+  | 'onSubmitEditing'
+  | 'onBlur'
+  | 'maxLength'
+  | 'autoCapitalize'
 > {
   label: string;
   value: string;

@@ -11,6 +11,8 @@ interface DbContextValue {
   name: DbName;
   repos: Repos;
   bus: ChangeBus;
+  /** The same clock the repositories use, so screens and stored times agree (fake in tests). */
+  clock: Clock;
 }
 
 const DbContext = createContext<DbContextValue | null>(null);
@@ -42,7 +44,7 @@ export function DatabaseProvider({
   const value = useMemo<DbContextValue>(() => {
     const { db } = openAppDatabase(name);
     const bus = createChangeBus();
-    return { name, bus, repos: createRepos({ db, clock, newId, bus }) };
+    return { name, bus, clock, repos: createRepos({ db, clock, newId, bus }) };
   }, [name, clock, newId]);
   const [status, setStatus] = useState<Status>({ state: 'migrating' });
 

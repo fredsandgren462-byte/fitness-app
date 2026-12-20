@@ -16,6 +16,7 @@ import { AppText } from '@/ui/AppText';
 import { Screen } from '@/ui/Screen';
 import { ToastHost } from '@/ui/Toast';
 import { useSettings } from '../profile/hooks';
+import { RestTimerBridge } from '../training/RestTimerBridge';
 
 /** Seeds demo.db the first time demo mode is opened (stable reference for the provider effect). */
 const seedIfDemo: NonNullable<DatabaseProviderProps['onReady']> = ({ name, db, repos }) => {
@@ -62,6 +63,7 @@ function SettingsBridge({ deviceTags, children }: { deviceTags: string[]; childr
     <ThemeProvider preference={settings.theme}>
       <I18nProvider preferred={settings.locale} deviceTags={deviceTags}>
         <SystemChrome />
+        <RestTimerBridge />
         {children}
         <ToastHost />
       </I18nProvider>

@@ -77,7 +77,7 @@ describe('app shell', () => {
     expect(screen).toHavePathname('/');
 
     for (const [tab, text] of [
-      ['Train', /Workout logging arrives/],
+      ['Train', /Start empty workout/],
       ['Food', /Food logging/],
       ['Body', /Body weight and sleep/],
     ] as const) {

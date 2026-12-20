@@ -1,5 +1,1 @@
-import { ComingSoon } from '@/features/placeholders/ComingSoon';
-
-export default function TrainTab() {
-  return <ComingSoon tab="train" />;
-}
+export { TrainScreen as default } from '@/features/training/TrainScreen';

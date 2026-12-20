@@ -4,7 +4,7 @@ export {
   useDb,
   type DatabaseProviderProps,
 } from './DatabaseProvider';
-export { useRepoQuery, useRepos } from './hooks';
+export { useClock, useRepoQuery, useRepos } from './hooks';
 export type { DbName } from '../client';
 export type { TableName } from '../bus';
 export * from '../repositories';

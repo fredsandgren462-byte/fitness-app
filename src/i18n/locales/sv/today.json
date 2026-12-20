@@ -6,7 +6,8 @@
   "weightOn": "{{weight}} den {{date}}",
   "workout": {
     "title": "Träningspass",
-    "empty": "Träningsloggning kommer i nästa uppdatering. Dina program och dagens pass visas här."
+    "empty": "Inget pass än i dag. Starta ett tomt pass eller ett av dina program.",
+    "go": "Starta ett pass"
   },
   "sleep": {
     "title": "Sömn",

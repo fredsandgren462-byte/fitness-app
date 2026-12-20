@@ -11,6 +11,8 @@ export interface ButtonProps {
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
+  /** Spoken label when it should say more than the visible one ("Log set 3: 80 kg × 8"). */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
 }
@@ -22,6 +24,7 @@ export function Button({
   icon,
   disabled,
   loading,
+  accessibilityLabel,
   accessibilityHint,
   testID,
 }: ButtonProps) {
@@ -44,7 +47,7 @@ export function Button({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}

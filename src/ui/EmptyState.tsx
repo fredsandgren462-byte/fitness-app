@@ -13,7 +13,7 @@ export function EmptyState({
 }: {
   icon: IconName;
   title: string;
-  body: string;
+  body?: string;
   action?: { label: string; onPress: () => void };
 }) {
   const { spacing } = useTheme();
@@ -30,9 +30,11 @@ export function EmptyState({
       <AppText variant="title" align="center">
         {title}
       </AppText>
-      <AppText color="textMuted" align="center">
-        {body}
-      </AppText>
+      {body ? (
+        <AppText color="textMuted" align="center">
+          {body}
+        </AppText>
+      ) : null}
       {action ? <Button label={action.label} onPress={action.onPress} variant="secondary" /> : null}
     </View>
   );

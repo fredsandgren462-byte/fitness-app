@@ -43,7 +43,7 @@ export type { Target, TargetExplanation, TargetSource } from './targets';
 export type { WeightEntry, WeightInput } from './weights';
 export { MissingDataError, InvalidAgeError, type OnboardingInput } from './actions';
 export type { Exercise, CustomExerciseInput } from './exercises';
-export { NotCustomExerciseError } from './exercises';
+export { customExerciseSchema, NotCustomExerciseError } from './exercises';
 export type { Routine, RoutineItem, RoutineItemPatch } from './routines';
 export { NotFoundError } from './routines';
 export type {

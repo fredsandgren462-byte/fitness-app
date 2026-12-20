@@ -5,7 +5,7 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { useProfile } from '../profile/hooks';
 
 export function RootStack() {
-  const { t } = useTranslation(['common', 'targets', 'settings']);
+  const { t } = useTranslation(['common', 'targets', 'settings', 'training']);
   const { colors } = useTheme();
   return (
     <Stack
@@ -28,6 +28,15 @@ export function RootStack() {
       <Stack.Screen name="settings/language" options={{ title: t('settings:language.title') }} />
       <Stack.Screen name="settings/day" options={{ title: t('settings:day.title') }} />
       <Stack.Screen name="settings/about" options={{ title: t('settings:about.title') }} />
+      <Stack.Screen name="settings/training" options={{ title: t('training:settings.title') }} />
+      <Stack.Screen name="workout" options={{ headerShown: false }} />
+      <Stack.Screen name="exercises/index" options={{ title: t('training:picker.browseTitle') }} />
+      <Stack.Screen name="exercises/pick" options={{ title: t('training:picker.title') }} />
+      <Stack.Screen name="exercises/new" options={{ title: t('training:custom.newTitle') }} />
+      <Stack.Screen name="exercises/[id]" options={{ title: t('training:custom.editTitle') }} />
+      <Stack.Screen name="routines/[id]" options={{ title: t('training:routines.title') }} />
+      <Stack.Screen name="history/index" options={{ title: t('training:history.title') }} />
+      <Stack.Screen name="history/[id]" options={{ title: t('training:history.title') }} />
     </Stack>
   );
 }

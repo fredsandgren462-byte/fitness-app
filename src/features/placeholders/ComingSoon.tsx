@@ -4,10 +4,9 @@ import { EmptyState } from '@/ui/EmptyState';
 import { AppText } from '@/ui/AppText';
 
 /** Temporary tab content until the feature's phase lands; still teaches what the tab is for. */
-export function ComingSoon({ tab }: { tab: 'train' | 'food' | 'body' }) {
+export function ComingSoon({ tab }: { tab: 'food' | 'body' }) {
   const { t } = useTranslation(['today', 'common']);
   const content = {
-    train: { icon: 'barbell-outline', body: t('workout.empty') },
     food: { icon: 'restaurant-outline', body: t('foodSoon') },
     body: { icon: 'body-outline', body: t('bodySoon') },
   } as const;
