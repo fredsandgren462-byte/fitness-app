@@ -1,0 +1,40 @@
+{
+  "title": "Targets",
+  "current": "Current daily targets",
+  "since": "Since {{date}}",
+  "why": "Why these numbers?",
+  "how": "How we got these numbers",
+  "safety": "Safety checks",
+  "noTarget": "No targets yet. Finish setup to get your first targets.",
+  "settingsTitle": "Adjust",
+  "proteinPerKg": "Protein per kg of body weight",
+  "proteinHelp": "Research supports {{min}}–{{max}} g/kg for people who lift.",
+  "fatPct": "Fat, share of energy",
+  "fatHelp": "At least 20–25 % of energy from fat is recommended.",
+  "allowBelowBmr": "Allow a target below my BMR",
+  "allowBelowBmrHelp": "Off by default. Eating below your resting burn is rarely needed; talk to a health professional first.",
+  "recalculate": "Recalculate from profile",
+  "source": {
+    "formula": "From your profile (formula)",
+    "adaptive": "Adapted to your data",
+    "check_in": "From a weekly check-in",
+    "manual": "Set by you"
+  },
+  "reason": {
+    "bmr_mifflin": "Resting burn (BMR): {{bmr}} kcal a day, from the Mifflin–St Jeor equation using your weight ({{weight}} kg), height ({{height}} cm), age ({{age}}) and sex.",
+    "bmr_mifflin_unspecified": "Resting burn (BMR): {{bmr}} kcal a day, from the Mifflin–St Jeor equation using your weight ({{weight}} kg), height ({{height}} cm) and age ({{age}}). Sex not given, so the average of the male and female versions is used.",
+    "tdee_activity": "Daily burn (TDEE): about {{tdee}} kcal = BMR × {{factor}} for \"{{activity}}\". This is an estimate that will adapt to your real data.",
+    "goal_rate_maintain": "Goal \"{{goal}}\": eat about what you burn.",
+    "goal_rate_change": "Goal \"{{goal}}\": {{rate}} % of body weight per week, about {{kg}} kg, which is {{delta}} kcal a day (about 7,700 kcal per kg).",
+    "protein_per_kg": "Protein: {{gPerKg}} g per kg × {{weight}} kg = {{protein}} g. Muscle gains level off around 1.6 g/kg; up to 2.2 g/kg helps, especially while dieting.",
+    "fat_pct": "Fat: {{pct}} % of energy = {{fat}} g.",
+    "carbs_remainder": "Carbs fill the rest: {{carbs}} g. They fuel hard training."
+  },
+  "note": {
+    "deficit_capped": "Your chosen rate would need a very large deficit, so the target is capped at {{capped}} kcal, {{max}} % below your daily burn.",
+    "bmr_floor": "The target was raised to your estimated resting burn ({{bmr}} kcal). You can change this in Targets.",
+    "below_bmr_override": "You allowed a target below your estimated resting burn ({{bmr}} kcal).",
+    "fat_reduced_to_floor": "Fat was lowered from {{from}} % to {{to}} % to make room for protein.",
+    "carbs_floored": "Protein and fat already use all your calories ({{over}} kcal over), so carbs are 0 g. Consider less protein."
+  }
+}

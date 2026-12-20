@@ -1,0 +1,37 @@
+{
+  "welcome": {
+    "title": "Träna, ät och sov med en plan",
+    "body": "Logga träning, mat, sömn och vikt på ett ställe, och få förslag som förklarar varför.",
+    "privacy": "Allt stannar i den här telefonen. Inget konto, inget moln, ingen spårning."
+  },
+  "about": {
+    "title": "Om dig",
+    "subtitle": "Används för att uppskatta hur mycket energi du gör av med.",
+    "sex": "Kön",
+    "sexHelp": "Används bara i energiformeln. \"Vill inte ange\" använder medelvärdet av versionerna för män och kvinnor.",
+    "birthYear": "Födelseår",
+    "height": "Längd",
+    "weight": "Nuvarande vikt"
+  },
+  "activity": {
+    "title": "Hur aktiv är du?",
+    "subtitle": "Räkna med både jobb och träning. Välj den lägre om du är osäker; appen justerar senare utifrån dina riktiga data."
+  },
+  "goal": {
+    "title": "Vad är ditt mål?",
+    "rateTitle": "Hur snabbt?",
+    "rateHelp": "Långsammare förändringar är lättare att hålla och skyddar musklerna."
+  },
+  "training": {
+    "title": "Träning och kost",
+    "experience": "Träningserfarenhet",
+    "diet": "Kostpreferenser",
+    "dietHelp": "Används för att filtrera matförslag. Välj de som passar, eller inga."
+  },
+  "review": {
+    "title": "Dina dagliga mål",
+    "subtitle": "En startpunkt. När du har loggat mat och vikt i två veckor lär sig appen hur mycket du faktiskt gör av med.",
+    "how": "Så räknade vi",
+    "editLater": "Du kan ändra allt detta senare under Mer."
+  }
+}

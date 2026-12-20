@@ -1,0 +1,21 @@
+{
+  "title": "Today",
+  "demoBanner": "Demo mode: you are looking at made-up data. Turn it off under More.",
+  "targets": "Daily targets",
+  "latestWeight": "Latest weigh-in",
+  "weightOn": "{{weight}} on {{date}}",
+  "workout": {
+    "title": "Workout",
+    "empty": "Workout logging arrives in the next update. Your routines and today's session will show here."
+  },
+  "sleep": {
+    "title": "Sleep",
+    "empty": "Sleep tracking is coming. Last night's sleep will show here."
+  },
+  "tip": {
+    "title": "Tip",
+    "empty": "Tips appear once you have logged a few days. Each one explains why."
+  },
+  "foodSoon": "Food logging arrives in a later update: barcode scanning, search, your own foods and meals.",
+  "bodySoon": "Body weight and sleep tracking arrive in a later update, with trend weight and sleep insights."
+}
