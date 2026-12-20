@@ -15,7 +15,9 @@ import {
   DEFAULT_REST_ISOLATION_S,
   REST_LIMITS_S,
 } from '@/domain/training/constants';
+import { DEFAULT_PROGRESSION_KG, PROGRESSION_STEP_LIMITS_KG } from '@/domain/training/progression';
 import { EFFORT_SCALES, type EffortScale } from '@/domain/training/types';
+import { DERIVED_TABLES, refreshWeeks } from '../derived/training';
 import { settings } from '../schema';
 import { writeTx, type AppDatabase, type RepoDeps } from '../types';
 
@@ -38,6 +40,9 @@ export interface AppSettings {
   platesKg: number[];
   restCompoundS: number;
   restIsolationS: number;
+  /** Double-progression load steps (kg) for upper- and lower-body lifts. */
+  progressionUpperKg: number;
+  progressionLowerKg: number;
 }
 
 export type SettingsPatch = Partial<Omit<AppSettings, 'id'>>;
@@ -55,10 +60,13 @@ export const DEFAULT_SETTINGS: Omit<AppSettings, 'id'> = {
   platesKg: [...DEFAULT_PLATES_KG],
   restCompoundS: DEFAULT_REST_COMPOUND_S,
   restIsolationS: DEFAULT_REST_ISOLATION_S,
+  progressionUpperKg: DEFAULT_PROGRESSION_KG.upperKg,
+  progressionLowerKg: DEFAULT_PROGRESSION_KG.lowerKg,
 };
 
 const L = PROFILE_LIMITS;
 const restSeconds = z.number().int().min(REST_LIMITS_S.min).max(REST_LIMITS_S.max);
+const stepKg = z.number().min(PROGRESSION_STEP_LIMITS_KG.min).max(PROGRESSION_STEP_LIMITS_KG.max);
 export const settingsPatchSchema = z
   .object({
     locale: z.string().min(2).max(35).nullable(),
@@ -88,6 +96,8 @@ export const settingsPatchSchema = z
       .transform((a) => [...new Set(a)].sort((x, y) => y - x)),
     restCompoundS: restSeconds,
     restIsolationS: restSeconds,
+    progressionUpperKg: stepKg,
+    progressionLowerKg: stepKg,
   })
   .partial();
 
@@ -110,6 +120,8 @@ function toSettings(row: Row): AppSettings {
     platesKg: JSON.parse(row.platesKg) as unknown,
     restCompoundS: row.restCompoundS,
     restIsolationS: row.restIsolationS,
+    progressionUpperKg: row.progressionUpperKg,
+    progressionLowerKg: row.progressionLowerKg,
   });
 }
 
@@ -181,7 +193,14 @@ export function createSettingsRepo(deps: RepoDeps) {
       return selectSettings(deps.db) ?? { id: '', ...DEFAULT_SETTINGS };
     },
     update(patch: SettingsPatch): AppSettings {
-      return writeTx(deps, ['settings'], (tx) => updateSettings(tx, deps, patch));
+      const weekChange = patch.weekStartsOn !== undefined;
+      return writeTx(deps, weekChange ? ['settings', ...DERIVED_TABLES] : ['settings'], (tx) => {
+        const before = ensureSettings(tx, deps);
+        const next = updateSettings(tx, deps, patch);
+        // Weekly volume is keyed by the first day of the week.
+        if (next.weekStartsOn !== before.weekStartsOn) refreshWeeks(tx, null, next.weekStartsOn);
+        return next;
+      });
     },
     today(): DayKey {
       return todayKey(deps, this.get());

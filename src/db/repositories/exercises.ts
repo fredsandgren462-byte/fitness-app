@@ -13,9 +13,16 @@ import {
   type Muscle,
   type MuscleRole,
 } from '@/domain/training/types';
+import {
+  DERIVED_TABLES,
+  refreshExercise,
+  refreshWeeks,
+  weeksOfExercise,
+} from '../derived/training';
 import { exercise, exerciseMuscle, workout, workoutExercise } from '../schema';
 import { EXERCISE_CATALOG, seededExerciseId } from '../seed/exerciseCatalog';
 import { writeTx, type AppDatabase, type RepoDeps } from '../types';
+import { ensureSettings } from './settings';
 
 export interface Exercise {
   id: string;
@@ -270,8 +277,9 @@ export function createExerciseRepo(deps: RepoDeps) {
         writeMuscles(tx, deps, id, v, now);
         return selectExercise(tx, id) as Exercise;
       }),
+    /** A change of load type or muscles also recomputes that exercise's stats and volume. */
     updateCustom: (id: string, input: CustomExerciseInput): Exercise =>
-      writeTx(deps, tables, (tx) => {
+      writeTx(deps, [...tables, ...DERIVED_TABLES], (tx) => {
         requireCustom(tx, id);
         const v = customExerciseSchema.parse(input);
         const now = deps.clock.now();
@@ -287,6 +295,9 @@ export function createExerciseRepo(deps: RepoDeps) {
           .where(eq(exercise.id, id))
           .run();
         writeMuscles(tx, deps, id, v, now);
+        const { weekStartsOn } = ensureSettings(tx, deps);
+        refreshExercise(tx, id);
+        refreshWeeks(tx, weeksOfExercise(tx, id, weekStartsOn), weekStartsOn);
         return selectExercise(tx, id) as Exercise;
       }),
     remove: (id: string): void => setDeleted(id, deps.clock.now()),

@@ -57,6 +57,9 @@ export function DatabaseProvider({
       .then(() => {
         value.repos.exercises.syncCatalog();
         onReady?.({ name, db, repos: value.repos });
+        // After seeding: builds the progress caches once (first launch after migration 0002, or
+        // after a change to the derivation rules).
+        value.repos.progress.ensureDerived();
         if (!cancelled) setStatus({ state: 'ready' });
       })
       .catch((e: unknown) => {

@@ -11,6 +11,8 @@ import type { BodyRegion, Equipment, LoadType, LoggedSet, MovementPattern } from
  * within that range for most people; both are editable in Training settings.
  */
 export const DEFAULT_PROGRESSION_KG = { upperKg: 2.5, lowerKg: 5 } as const;
+/** Allowed range for the editable steps (smallest common fractional plate to a big jump). */
+export const PROGRESSION_STEP_LIMITS_KG = { min: 0.25, max: 20 } as const;
 
 const LOWER_PATTERNS: readonly MovementPattern[] = ['squat', 'hinge', 'lunge'];
 /** Equipment that comes in fixed steps: use the step, not the upper/lower setting. */

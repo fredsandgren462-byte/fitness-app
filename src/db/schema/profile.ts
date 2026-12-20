@@ -36,6 +36,9 @@ export const settings = sqliteTable('settings', {
   platesKg: text('plates_kg').notNull().default('[25,20,15,10,5,2.5,1.25]'),
   restCompoundS: integer('rest_compound_s').notNull().default(120),
   restIsolationS: integer('rest_isolation_s').notNull().default(90),
+  // Progress (added in migration 0002): double-progression load steps.
+  progressionUpperKg: real('progression_upper_kg').notNull().default(2.5),
+  progressionLowerKg: real('progression_lower_kg').notNull().default(5),
   ...syncColumns(),
 });
 

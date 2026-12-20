@@ -8,6 +8,7 @@ import {
 import { createExerciseRepo } from './exercises';
 import { buildExport } from './export';
 import { createProfileRepo } from './profile';
+import { createProgressRepo } from './progress';
 import { createRoutineRepo } from './routines';
 import { createSettingsRepo } from './settings';
 import { createTargetRepo } from './targets';
@@ -23,6 +24,7 @@ export function createRepos(deps: RepoDeps) {
     exercises: createExerciseRepo(deps),
     routines: createRoutineRepo(deps),
     workouts: createWorkoutRepo(deps),
+    progress: createProgressRepo(deps),
     exportAll: (appVersion: string) =>
       buildExport(deps.db, { nowMs: deps.clock.now(), appVersion }),
     actions: {
@@ -56,4 +58,12 @@ export type {
   PreviousSession,
 } from './workouts';
 export { ActiveWorkoutExistsError, InvalidSetError } from './workouts';
+export type {
+  ExerciseBests,
+  ExerciseProgress,
+  ExerciseSessionStat,
+  ItemAdvice,
+  PersonalRecord,
+  StallInfo,
+} from './progress';
 export { EXPORT_FORMAT, EXPORT_VERSION, exportFileSchema, type ExportFile } from './export';

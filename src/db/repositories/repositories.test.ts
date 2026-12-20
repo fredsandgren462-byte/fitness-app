@@ -22,7 +22,8 @@ describe('migrations', () => {
         "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name not like '__drizzle%' order by name",
       )
       .all() as { name: string }[];
-    expect(tables.map((t) => t.name)).toEqual([...TABLES].sort());
+    // derived_state is bookkeeping for the caches, not a table anyone subscribes to.
+    expect(tables.map((t) => t.name)).toEqual([...TABLES, 'derived_state'].sort());
   });
 });
 

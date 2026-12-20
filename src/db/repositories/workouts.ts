@@ -3,8 +3,15 @@ import { z } from 'zod';
 import { defaultRestS, SET_LIMITS } from '@/domain/training/constants';
 import { adjustRest, type RestTimer } from '@/domain/training/rest';
 import { moveIndex, restsAfterSet, toggleSupersetWithPrevious } from '@/domain/training/supersets';
+import { setPrs, type SetPr } from '@/domain/training/prs';
 import { fieldsFor, isLoggable, SET_TYPES, type LoggedSet } from '@/domain/training/types';
 import { dayKeyFor, type DayKey } from '@/domain/time/dayKey';
+import {
+  DERIVED_TABLES,
+  exercisesOfWorkouts,
+  refreshDerived,
+  refreshExercise,
+} from '../derived/training';
 import { setEntry, workout, workoutExercise } from '../schema';
 import { writeTx, type AppDatabase, type RepoDeps } from '../types';
 import { selectExercise } from './exercises';
@@ -62,6 +69,8 @@ export interface WorkoutSummary {
   dayKey: DayKey;
   exerciseCount: number;
   setCount: number;
+  /** Personal records broken in this workout. */
+  prCount: number;
 }
 
 export interface PreviousSession {
@@ -162,7 +171,7 @@ export function selectActiveWorkout(db: AppDatabase): Workout | null {
   return r ? toWorkout(r) : null;
 }
 
-function selectWorkout(db: AppDatabase, id: string): Workout {
+export function selectWorkout(db: AppDatabase, id: string): Workout {
   const r = db.select().from(workout).where(eq(workout.id, id)).get();
   if (!r) throw new NotFoundError('workout', id);
   return toWorkout(r);
@@ -178,7 +187,7 @@ function selectItems(db: AppDatabase, workoutId: string): WorkoutExerciseItem[] 
     .map(toItem);
 }
 
-function selectItem(db: AppDatabase, id: string): WorkoutExerciseItem {
+export function selectItem(db: AppDatabase, id: string): WorkoutExerciseItem {
   const r = db.select().from(workoutExercise).where(eq(workoutExercise.id, id)).get();
   if (!r) throw new NotFoundError('workout exercise', id);
   return toItem(r);
@@ -193,6 +202,46 @@ function selectSets(db: AppDatabase, itemIds: readonly string[]): SetEntry[] {
     .orderBy(asc(setEntry.position), asc(setEntry.completedAt))
     .all()
     .map(toSet);
+}
+
+/**
+ * Sets from the most recent earlier workout that has logged sets for this exercise
+ * (routine or freestyle alike). `before` is the workout being logged or edited.
+ */
+export function selectPreviousSession(
+  db: AppDatabase,
+  exerciseId: string,
+  before: { workoutId: string; startedAt: number },
+): PreviousSession | null {
+  const hit = db
+    .select({ id: workout.id, startedAt: workout.startedAt })
+    .from(setEntry)
+    .innerJoin(workoutExercise, eq(workoutExercise.id, setEntry.workoutExerciseId))
+    .innerJoin(workout, eq(workout.id, workoutExercise.workoutId))
+    .where(
+      and(
+        eq(workoutExercise.exerciseId, exerciseId),
+        isNull(setEntry.deletedAt),
+        isNull(workoutExercise.deletedAt),
+        isNull(workout.deletedAt),
+        ne(workout.id, before.workoutId),
+        lt(workout.startedAt, before.startedAt),
+      ),
+    )
+    .orderBy(desc(workout.startedAt))
+    .limit(1)
+    .get();
+  if (!hit) return null;
+  const items = selectItems(db, hit.id).filter((i) => i.exerciseId === exerciseId);
+  const sets = selectSets(
+    db,
+    items.map((i) => i.id),
+  );
+  const order = new Map(items.map((i, k) => [i.id, k]));
+  sets.sort(
+    (a, b) => (order.get(a.workoutExerciseId) ?? 0) - (order.get(b.workoutExerciseId) ?? 0),
+  );
+  return { workoutId: hit.id, startedAt: hit.startedAt, sets: sets.map(logged) };
 }
 
 /** Keeps only the fields the exercise's load type uses. */
@@ -226,7 +275,20 @@ function writeItemOrder(
 
 export function createWorkoutRepo(deps: RepoDeps) {
   const { db } = deps;
-  const ALL = ['workout', 'workout_exercise', 'set_entry'] as const;
+  const ALL = ['workout', 'workout_exercise', 'set_entry', ...DERIVED_TABLES] as const;
+
+  /** Keeps stats, records and weekly volume in step with the logged sets (same transaction). */
+  const refresh = (
+    tx: AppDatabase,
+    exerciseIds: readonly string[],
+    workoutIds: readonly string[],
+  ) => refreshDerived(tx, { exerciseIds, workoutIds }, ensureSettings(tx, deps).weekStartsOn);
+  const refreshItem = (tx: AppDatabase, itemId: string) => {
+    const item = selectItem(tx, itemId);
+    refresh(tx, [item.exerciseId], [item.workoutId]);
+  };
+  const refreshWorkout = (tx: AppDatabase, workoutId: string) =>
+    refresh(tx, exercisesOfWorkouts(tx, [workoutId]), [workoutId]);
 
   const setRest = (tx: AppDatabase, workoutId: string, rest: RestTimer | null) =>
     tx
@@ -249,6 +311,12 @@ export function createWorkoutRepo(deps: RepoDeps) {
         .set({ deletedAt, updatedAt: deps.clock.now() })
         .where(eq(table.id, id))
         .run();
+      if (table === workout) refreshWorkout(tx, id);
+      else if (table === workoutExercise) refreshItem(tx, id);
+      else {
+        const row = tx.select().from(setEntry).where(eq(setEntry.id, id)).get();
+        if (row) refreshItem(tx, row.workoutExerciseId);
+      }
     });
 
   return {
@@ -414,7 +482,10 @@ export function createWorkoutRepo(deps: RepoDeps) {
      * Logs a completed set. In a workout in progress this also starts the rest timer (unless the
      * next exercise of a superset follows) and cancels a timer that was still running.
      */
-    logSet: (itemId: string, input: SetInput): { set: SetEntry; rest: RestTimer | null } =>
+    logSet: (
+      itemId: string,
+      input: SetInput,
+    ): { set: SetEntry; rest: RestTimer | null; prs: SetPr[] } =>
       writeTx(deps, ALL, (tx) => {
         const item = selectItem(tx, itemId);
         const w = selectWorkout(tx, item.workoutId);
@@ -449,7 +520,28 @@ export function createWorkoutRepo(deps: RepoDeps) {
           }
           setRest(tx, w.id, rest);
         }
+
+        // Records are celebrated live only; editing an old workout just updates the record list.
+        const sessions = refreshExercise(tx, ex.id);
+        refresh(tx, [], [w.id]);
+        let prs: SetPr[] = [];
+        if (w.endedAt === null) {
+          const today = sessions.find((s) => s.workoutId === w.id);
+          const newSet = today?.sets.find((s) => s.id === id);
+          if (today && newSet) {
+            prs = setPrs(
+              ex.loadType,
+              sessions.filter((s) => s.workoutId !== w.id && s.startedAt < w.startedAt),
+              {
+                bodyweightKg: w.bodyweightKg,
+                before: today.sets.filter((s) => s.id !== id),
+                set: newSet,
+              },
+            );
+          }
+        }
         return {
+          prs,
           set: toSet(
             tx
               .select()
@@ -485,6 +577,7 @@ export function createWorkoutRepo(deps: RepoDeps) {
           .set({ ...v, updatedAt: deps.clock.now() })
           .where(eq(setEntry.id, setId))
           .run();
+        refresh(tx, [item.exerciseId], [item.workoutId]);
         return { ...current, ...v };
       }),
     removeSet: (setId: string): void => setDeleted(setEntry, setId, deps.clock.now()),
@@ -521,6 +614,7 @@ export function createWorkoutRepo(deps: RepoDeps) {
           )
           .where(eq(workout.id, workoutId))
           .run();
+        if (!hasSets) refreshWorkout(tx, workoutId);
         return { discarded: !hasSets };
       }),
     /** Undo for finish: back to in progress (only if no other workout is). */
@@ -532,6 +626,7 @@ export function createWorkoutRepo(deps: RepoDeps) {
           .set({ endedAt: null, deletedAt: null, updatedAt: deps.clock.now() })
           .where(eq(workout.id, workoutId))
           .run();
+        refreshWorkout(tx, workoutId);
       }),
     remove: (workoutId: string): void => setDeleted(workout, workoutId, deps.clock.now()),
     restore: (workoutId: string): void => setDeleted(workout, workoutId, null),
@@ -549,6 +644,7 @@ export function createWorkoutRepo(deps: RepoDeps) {
           // Correlated subqueries; the outer table is named explicitly to avoid ambiguity.
           exerciseCount: sql<number>`(select count(*) from workout_exercise we where we.workout_id = "workout"."id" and we.deleted_at is null)`,
           setCount: sql<number>`(select count(*) from set_entry s join workout_exercise we on we.id = s.workout_exercise_id where we.workout_id = "workout"."id" and we.deleted_at is null and s.deleted_at is null)`,
+          prCount: sql<number>`(select count(*) from personal_record pr where pr.workout_id = "workout"."id")`,
         })
         .from(workout)
         .where(and(isNull(workout.deletedAt), isNotNull(workout.endedAt)))
@@ -563,36 +659,6 @@ export function createWorkoutRepo(deps: RepoDeps) {
     previousSession: (
       exerciseId: string,
       before: { workoutId: string; startedAt: number },
-    ): PreviousSession | null => {
-      const hit = db
-        .select({ id: workout.id, startedAt: workout.startedAt })
-        .from(setEntry)
-        .innerJoin(workoutExercise, eq(workoutExercise.id, setEntry.workoutExerciseId))
-        .innerJoin(workout, eq(workout.id, workoutExercise.workoutId))
-        .where(
-          and(
-            eq(workoutExercise.exerciseId, exerciseId),
-            isNull(setEntry.deletedAt),
-            isNull(workoutExercise.deletedAt),
-            isNull(workout.deletedAt),
-            ne(workout.id, before.workoutId),
-            lt(workout.startedAt, before.startedAt),
-          ),
-        )
-        .orderBy(desc(workout.startedAt))
-        .limit(1)
-        .get();
-      if (!hit) return null;
-      const items = selectItems(db, hit.id).filter((i) => i.exerciseId === exerciseId);
-      const sets = selectSets(
-        db,
-        items.map((i) => i.id),
-      );
-      const order = new Map(items.map((i, k) => [i.id, k]));
-      sets.sort(
-        (a, b) => (order.get(a.workoutExerciseId) ?? 0) - (order.get(b.workoutExerciseId) ?? 0),
-      );
-      return { workoutId: hit.id, startedAt: hit.startedAt, sets: sets.map(logged) };
-    },
+    ): PreviousSession | null => selectPreviousSession(db, exerciseId, before),
   };
 }
