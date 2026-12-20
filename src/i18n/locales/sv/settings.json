@@ -1,0 +1,51 @@
+{
+  "title": "Mer",
+  "sections": {
+    "you": "Du",
+    "app": "App",
+    "data": "Data",
+    "about": "Om"
+  },
+  "profile": {
+    "title": "Profil och mål",
+    "weightHelp": "Om du ändrar detta loggas en ny vägning för idag.",
+    "fixErrors": "Några fält behöver rättas; se meddelandena nedan."
+  },
+  "appearance": {
+    "title": "Utseende",
+    "system": "Som telefonen",
+    "dark": "Mörkt",
+    "light": "Ljust"
+  },
+  "language": {
+    "title": "Språk",
+    "device": "Som telefonen ({{language}})",
+    "help": "Andra översättningar än engelska är ännu inte granskade av modersmålstalare."
+  },
+  "day": {
+    "title": "Dag och vecka",
+    "boundary": "En ny dag börjar kl.",
+    "boundaryHelp": "Mat och sömn före den här tiden räknas till föregående dag, så att ett sent mellanmål hamnar på rätt dag.",
+    "weekStart": "Veckan börjar på",
+    "weekdays": {
+      "1": "Måndag",
+      "6": "Lördag",
+      "7": "Söndag"
+    }
+  },
+  "demo": {
+    "title": "Demoläge",
+    "description_one": "Visar {{count}} dag med påhittade data så att du kan utforska alla vyer. Dina egna data sparas separat och påverkas inte.",
+    "description_other": "Visar {{count}} dagar med påhittade data så att du kan utforska alla vyer. Dina egna data sparas separat och påverkas inte.",
+    "regenerate": "Skapa nya demodata"
+  },
+  "about": {
+    "title": "Om appen och källor",
+    "medical": "Inte medicinsk rådgivning",
+    "sources": "Källor",
+    "sourcesIntro": "Alla standardvärden i appen kommer från publicerad forskning eller officiella riktlinjer:",
+    "privacy": "Integritet",
+    "privacyBody": "Dina data lämnar aldrig telefonen om du inte exporterar dem. Inga konton, annonser, analysverktyg eller spårare.",
+    "version": "Version {{version}}"
+  }
+}

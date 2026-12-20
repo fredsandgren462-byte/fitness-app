@@ -1,0 +1,117 @@
+{
+  "appName": "Fitness",
+  "actions": {
+    "continue": "Continue",
+    "back": "Back",
+    "save": "Save",
+    "cancel": "Cancel",
+    "done": "Done",
+    "undo": "Undo",
+    "getStarted": "Get started",
+    "start": "Start",
+    "retry": "Try again",
+    "close": "Close"
+  },
+  "units": {
+    "kg": "{{value}} kg",
+    "cm": "{{value}} cm",
+    "kcal": "{{value}} kcal",
+    "g": "{{value}} g",
+    "gPerKg": "{{value}} g/kg",
+    "pct": "{{value}} %",
+    "kgShort": "kg",
+    "cmShort": "cm",
+    "kcalShort": "kcal",
+    "gShort": "g"
+  },
+  "macros": {
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "energy": "Energy"
+  },
+  "tabs": {
+    "today": "Today",
+    "train": "Train",
+    "food": "Food",
+    "body": "Body",
+    "more": "More"
+  },
+  "status": {
+    "loading": "Loading…",
+    "dbError": "Your data could not be opened.",
+    "dbErrorDetail": "Nothing has been deleted. Close the app completely and open it again. Details: {{message}}"
+  },
+  "a11y": {
+    "stepOf": "Step {{current}} of {{total}}",
+    "selected": "selected",
+    "opensScreen": "Opens {{screen}}"
+  },
+  "validation": {
+    "required": "Required",
+    "notANumber": "Enter a number",
+    "range": "Enter a value from {{min}} to {{max}}",
+    "ageRange": "This app is for ages {{min}} to {{max}}."
+  },
+  "sex": {
+    "male": "Male",
+    "female": "Female",
+    "unspecified": "Prefer not to say"
+  },
+  "activity": {
+    "sedentary": { "label": "Mostly sitting", "description": "Desk job and little exercise." },
+    "light": {
+      "label": "Lightly active",
+      "description": "On your feet part of the day, or 1–3 workouts a week."
+    },
+    "moderate": {
+      "label": "Moderately active",
+      "description": "3–5 workouts a week, or an active job."
+    },
+    "active": { "label": "Very active", "description": "6–7 hard workouts a week." },
+    "very_active": {
+      "label": "Extremely active",
+      "description": "Physical job plus hard daily training."
+    }
+  },
+  "goal": {
+    "build_muscle": {
+      "label": "Build muscle",
+      "description": "A slow, steady gain to support muscle growth."
+    },
+    "lose_fat": { "label": "Lose fat", "description": "Lose fat while keeping your muscle." },
+    "recomp": {
+      "label": "Recomp",
+      "description": "Stay about the same weight while getting leaner."
+    },
+    "strength": {
+      "label": "Get stronger",
+      "description": "Focus on strength; weight stays about the same."
+    }
+  },
+  "rate": {
+    "maintain": "Keep weight steady",
+    "perWeek": "{{pct}} % of body weight per week",
+    "approxKg": "About {{kg}} kg per week"
+  },
+  "experience": {
+    "novice": { "label": "Beginner", "description": "Less than a year of regular training." },
+    "intermediate": { "label": "Intermediate", "description": "1–3 years of regular training." },
+    "advanced": { "label": "Advanced", "description": "More than 3 years of regular training." }
+  },
+  "diet": {
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "pescatarian": "Pescatarian",
+    "lactose_free": "Lactose-free",
+    "gluten_free": "Gluten-free",
+    "nut_free": "Nut-free",
+    "no_pork": "No pork"
+  },
+  "toast": {
+    "targetsUpdated": "Targets updated: {{from}} → {{to}} kcal",
+    "targetsUnchanged": "Saved. Your targets did not change.",
+    "saved": "Saved"
+  },
+  "notMedicalAdvice": "This app gives general, evidence-based fitness and nutrition guidance. It is not medical advice. If you have a medical condition, are pregnant, or have a history of disordered eating, talk to a health professional before changing your diet."
+}

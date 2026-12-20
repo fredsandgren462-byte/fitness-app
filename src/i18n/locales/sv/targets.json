@@ -1,0 +1,40 @@
+{
+  "title": "Mål",
+  "current": "Nuvarande dagliga mål",
+  "since": "Sedan {{date}}",
+  "why": "Varför de här siffrorna?",
+  "how": "Så räknade vi",
+  "safety": "Säkerhetskontroller",
+  "noTarget": "Inga mål ännu. Slutför introduktionen för att få dina första mål.",
+  "settingsTitle": "Justera",
+  "proteinPerKg": "Protein per kg kroppsvikt",
+  "proteinHelp": "Forskningen stödjer {{min}}–{{max}} g/kg för den som styrketränar.",
+  "fatPct": "Fett, andel av energin",
+  "fatHelp": "Minst 20–25 % av energin från fett rekommenderas.",
+  "allowBelowBmr": "Tillåt ett mål under min BMR",
+  "allowBelowBmrHelp": "Av som standard. Att äta under din viloförbrukning behövs sällan; prata med vårdpersonal först.",
+  "recalculate": "Räkna om från profilen",
+  "source": {
+    "formula": "Från din profil (formel)",
+    "adaptive": "Anpassat efter dina data",
+    "check_in": "Från en veckoavstämning",
+    "manual": "Satt av dig"
+  },
+  "reason": {
+    "bmr_mifflin": "Viloförbrukning (BMR): {{bmr}} kcal per dag, enligt Mifflin–St Jeor-ekvationen med din vikt ({{weight}} kg), längd ({{height}} cm), ålder ({{age}}) och kön.",
+    "bmr_mifflin_unspecified": "Viloförbrukning (BMR): {{bmr}} kcal per dag, enligt Mifflin–St Jeor-ekvationen med din vikt ({{weight}} kg), längd ({{height}} cm) och ålder ({{age}}). Kön är inte angivet, så medelvärdet av versionerna för män och kvinnor används.",
+    "tdee_activity": "Dygnsförbrukning (TDEE): cirka {{tdee}} kcal = BMR × {{factor}} för \"{{activity}}\". Det är en uppskattning som anpassas efter dina riktiga data.",
+    "goal_rate_maintain": "Mål \"{{goal}}\": ät ungefär lika mycket som du gör av med.",
+    "goal_rate_change": "Mål \"{{goal}}\": {{rate}} % av kroppsvikten per vecka, cirka {{kg}} kg, vilket blir {{delta}} kcal per dag (cirka 7 700 kcal per kg).",
+    "protein_per_kg": "Protein: {{gPerKg}} g per kg × {{weight}} kg = {{protein}} g. Muskeltillväxten planar ut runt 1,6 g/kg; upp till 2,2 g/kg hjälper, särskilt när du bantar.",
+    "fat_pct": "Fett: {{pct}} % av energin = {{fat}} g.",
+    "carbs_remainder": "Kolhydrater fyller resten: {{carbs}} g. De ger energi till hård träning."
+  },
+  "note": {
+    "deficit_capped": "Den valda takten skulle kräva ett mycket stort underskott, så målet begränsas till {{capped}} kcal, {{max}} % under din dygnsförbrukning.",
+    "bmr_floor": "Målet höjdes till din uppskattade viloförbrukning ({{bmr}} kcal). Du kan ändra detta under Mål.",
+    "below_bmr_override": "Du har tillåtit ett mål under din uppskattade viloförbrukning ({{bmr}} kcal).",
+    "fat_reduced_to_floor": "Fettet sänktes från {{from}} % till {{to}} % för att ge plats åt protein.",
+    "carbs_floored": "Protein och fett använder redan alla dina kalorier ({{over}} kcal för mycket), så kolhydraterna blir 0 g. Överväg mindre protein."
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "title": "More",
+  "sections": {
+    "you": "You",
+    "app": "App",
+    "data": "Data",
+    "about": "About"
+  },
+  "profile": {
+    "title": "Profile and goal",
+    "weightHelp": "Changing this logs a new weigh-in for today.",
+    "fixErrors": "Some fields need fixing; see the messages below."
+  },
+  "appearance": {
+    "title": "Appearance",
+    "system": "Match phone",
+    "dark": "Dark",
+    "light": "Light"
+  },
+  "language": {
+    "title": "Language",
+    "device": "Match phone ({{language}})",
+    "help": "Translations other than English are not yet reviewed by native speakers."
+  },
+  "day": {
+    "title": "Day and week",
+    "boundary": "A new day starts at",
+    "boundaryHelp": "Food and sleep before this time count toward the previous day, so a late snack lands on the right day.",
+    "weekStart": "Weeks start on",
+    "weekdays": {
+      "1": "Monday",
+      "6": "Saturday",
+      "7": "Sunday"
+    }
+  },
+  "demo": {
+    "title": "Demo mode",
+    "description_one": "Shows {{count}} day of made-up data so you can explore every screen. Your own data is kept separately and is not touched.",
+    "description_other": "Shows {{count}} days of made-up data so you can explore every screen. Your own data is kept separately and is not touched.",
+    "regenerate": "Regenerate demo data"
+  },
+  "about": {
+    "title": "About and sources",
+    "medical": "Not medical advice",
+    "sources": "Sources",
+    "sourcesIntro": "Every default in the app comes from published research or official guidance:",
+    "privacy": "Privacy",
+    "privacyBody": "Your data never leaves this phone unless you export it. There are no accounts, ads, analytics or trackers.",
+    "version": "Version {{version}}"
+  }
+}

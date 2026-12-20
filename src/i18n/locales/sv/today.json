@@ -1,0 +1,21 @@
+{
+  "title": "Idag",
+  "demoBanner": "Demoläge: du tittar på påhittade data. Stäng av det under Mer.",
+  "targets": "Dagliga mål",
+  "latestWeight": "Senaste vägning",
+  "weightOn": "{{weight}} den {{date}}",
+  "workout": {
+    "title": "Träningspass",
+    "empty": "Träningsloggning kommer i nästa uppdatering. Dina program och dagens pass visas här."
+  },
+  "sleep": {
+    "title": "Sömn",
+    "empty": "Sömnloggning kommer snart. Nattens sömn visas här."
+  },
+  "tip": {
+    "title": "Tips",
+    "empty": "Tips visas när du har loggat några dagar. Varje tips förklarar varför."
+  },
+  "foodSoon": "Matloggning kommer i en senare uppdatering: streckkodsskanning, sökning, egna livsmedel och måltider.",
+  "bodySoon": "Vikt- och sömnloggning kommer i en senare uppdatering, med trendvikt och sömninsikter."
+}
