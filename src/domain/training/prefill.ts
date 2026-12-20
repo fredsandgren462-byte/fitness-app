@@ -1,6 +1,6 @@
 import { fieldsFor, type LoadType, type LoggedSet, type SetType, type SetValues } from './types';
 
-export type PrefillSource = 'previous' | 'today' | 'routine' | 'empty';
+export type PrefillSource = 'progression' | 'previous' | 'today' | 'routine' | 'empty';
 
 export interface SetDraft extends SetValues {
   setType: SetType;
@@ -16,6 +16,11 @@ export interface PrefillInput {
   /** Routine rep range, if any (used only when there is no history). */
   repMin: number | null;
   setType?: SetType;
+  /**
+   * Next load and reps from a double-progression step (suggestProgression → increase). Applies to
+   * working sets only; a weight you change today still carries forward.
+   */
+  progression?: { loadKg: number; reps: number } | null;
 }
 
 const ofType = (sets: readonly LoggedSet[], t: SetType) => sets.filter((s) => s.setType === t);
@@ -29,6 +34,8 @@ const values = (s: SetValues): SetValues => ({
 /**
  * Values for the next set, so logging it is one tap.
  *
+ * 0. A progression step (more weight, back to the bottom of the rep range) → use it for every
+ *    working set.
  * 1. Same set last time (the n-th set of this type) → copy it. If the weight was changed on the
  *    previous set today (vs. the same set last time), keep today's weight: a change carries forward.
  * 2. Otherwise repeat today's last set of this type, then last time's last set of this type.
@@ -43,6 +50,19 @@ export function prefillNextSet(input: PrefillInput): SetDraft {
   const n = today.length;
   const lastToday = today[n - 1];
   const sameLastTime = previous[n];
+
+  if (input.progression && setType === 'working') {
+    const { loadKg, reps } = input.progression;
+    const changed = lastToday && lastToday.loadKg !== loadKg;
+    return {
+      setType,
+      source: 'progression',
+      loadKg: changed ? lastToday.loadKg : loadKg,
+      reps,
+      durationS: null,
+      distanceM: null,
+    };
+  }
 
   if (sameLastTime) {
     const draft: SetDraft = { ...values(sameLastTime), setType, source: 'previous' };

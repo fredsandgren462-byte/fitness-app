@@ -140,6 +140,29 @@ describe('prefillNextSet', () => {
     });
   });
 
+  it('uses a progression step for every working set, but keeps a weight changed today', () => {
+    const previous = [set(80, 10), set(80, 10), set(80, 10)];
+    const progression = { loadKg: 82.5, reps: 8 };
+    const input = { loadType: 'external' as const, previous, repMin: 8, progression };
+    expect(prefillNextSet({ ...input, today: [] })).toMatchObject({
+      loadKg: 82.5,
+      reps: 8,
+      source: 'progression',
+    });
+    expect(prefillNextSet({ ...input, today: [set(82.5, 8)] })).toMatchObject({
+      loadKg: 82.5,
+      reps: 8,
+    });
+    expect(prefillNextSet({ ...input, today: [set(85, 8)] })).toMatchObject({
+      loadKg: 85,
+      reps: 8,
+    });
+    // Warm-ups follow their own history.
+    expect(
+      prefillNextSet({ ...input, today: [], previous: [set(40, 10, 'warmup')], setType: 'warmup' }),
+    ).toMatchObject({ loadKg: 40, reps: 10, source: 'previous' });
+  });
+
   it('starts the first working set from the last warm-up when there is no working history', () => {
     const today = [set(40, 8, 'warmup'), set(60, 5, 'warmup')];
     expect(prefillNextSet({ loadType: 'external', today, previous: [], repMin: 8 })).toEqual({
