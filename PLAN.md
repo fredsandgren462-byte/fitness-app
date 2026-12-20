@@ -184,7 +184,7 @@ erDiagram
         text seed_key "null for custom"
         text name "custom only; seeded names come from i18n"
         text equipment
-        text movement_pattern "squat|hinge|push_h|push_v|pull_h|pull_v|carry|lunge|isolation|cardio"
+        text movement_pattern "squat|hinge|push_h|push_v|pull_h|pull_v|carry|lunge|isolation|core|cardio"
         text load_type "external|bodyweight_plus|assisted|time|distance_time"
         text body_region "upper|lower|core|full"
         int  default_rest_s
@@ -217,12 +217,15 @@ erDiagram
     WORKOUT {
         text id PK
         text routine_id FK "null = freestyle"
+        text title "routine name when started"
         int  started_at
-        int  ended_at
+        int  ended_at "null = in progress"
         int  tz_offset_min
         text day_key
         real bodyweight_kg "snapshot for BW/assisted lifts"
         text notes
+        int  rest_started_at "running rest timer (null = none)"
+        int  rest_duration_s
     }
     WORKOUT_EXERCISE {
         text id PK
@@ -230,8 +233,10 @@ erDiagram
         text exercise_id FK
         int  position
         text superset_group
+        int  target_sets
         int  rep_min
         int  rep_max
+        int  rest_s "null = exercise/settings default"
         text notes
     }
     SET_ENTRY {
@@ -457,7 +462,7 @@ fitness-app/
 
 ## 5. Phases & acceptance criteria
 
-Every phase ends with: typecheck, lint and tests green locally **and in CI** → the 5-line summary + "how to try it on your iPhone" + test checklist → commit(s) pushed to `main` and tagged `phase-N` → **I stop until you say go**. Known gaps are logged in §7 of this file.
+Every phase ends with: typecheck, lint and tests green locally **and in CI** → the 5-line summary + "how to try it on your iPhone" + test checklist → commit(s) pushed to a `claude/phase-N` branch, which you merge into `main` with a pull request → **I stop until you say go**. Known gaps are logged in §7 of this file.
 
 **How you try each phase** (same every time): on your computer `git pull && npm install && npx expo start` → scan the QR with the iPhone Camera → it opens in Expo Go. (Phone and computer on the same Wi-Fi; if that's awkward, `npx expo start --tunnel`.)
 
@@ -478,13 +483,13 @@ Acceptance (✔ = covered by automated tests; 📱 = check on your iPhone):
 
 Exercise library (~100 seeded, translated names, muscles/equipment/pattern/load type) + custom exercises · routines (create, reorder, supersets, rep ranges, rest) · **live workout**: start from routine or freestyle, set row pre-filled from last time, **log a set in 1 tap (✓) or 2 (adjust + ✓)**, "last: 80 kg × 8, 8, 7" inline, one-tap repeat last set, set type, RIR/RPE, notes, supersets, rest timer that auto-starts (in-app countdown + haptics, plus a **local notification so it fires with the phone locked**), screen kept awake, survives force-quit mid-workout · plate calculator · bodyweight / assisted / cardio (time, distance) · history list (virtualized) + session detail, edit/delete with undo · **basic "Export everything (JSON)"** (share sheet). This is brought forward from Phase 7 because your real data starts here and lives inside Expo Go (see R5).
 
-Acceptance:
+Acceptance (✔ = covered by automated tests; 📱 = check on your iPhone):
 
-- [ ] Logging a pre-filled set = 1 tap; changed reps/weight = 2 taps (RNTL test counts presses).
-- [ ] Rest-timer notification arrives with the phone locked and is cancelled if you log the next set early.
-- [ ] Force-quit mid-workout → reopen → workout and timer resume correctly (timer is timestamp-based).
-- [ ] Previous-session numbers are correct across freestyle and routine workouts.
-- [ ] JSON export opens the iOS share sheet with a valid file.
+- [x] ✔ Logging a pre-filled set = 1 tap; changed reps/weight = 2 taps (RNTL test counts presses).
+- [ ] 📱 Rest-timer notification arrives with the phone locked. ✔ It is scheduled for the timer's end, replaced when you log the next set early, and cancelled on Skip, inside a superset and on Finish.
+- [ ] 📱 Force-quit mid-workout → reopen → workout and timer resume. ✔ Remount test: sets, remaining rest (timestamp-based) and the alert come back from the database.
+- [x] ✔ Previous-session numbers are correct across freestyle and routine workouts (both directions).
+- [ ] 📱 JSON export opens the iOS share sheet. ✔ The file validates against the export schema and holds every table.
 
 ### Phase 2B — Training progress
 
@@ -599,16 +604,40 @@ Deviations from the plan above, and why:
 
 Open questions carried forward: R1 (SDK 59 upgrade), R4 (generic food table licence), R7 (OFF contact).
 
+**Phase 2A (2026-12-20).** 293 tests in 16 suites; typecheck, lint, format and iOS bundle pass.
+Deviations and decisions:
+
+- Library: 104 exercises (en + sv names). A `core` movement pattern was added so planks and
+  crunches get isolation-length rest, not compound rest.
+- New routine exercises start at 3 sets × 8–12 reps (cited in `src/domain/training/constants.ts`).
+- `workout.title` keeps the routine's name as it was when you started, so renaming or deleting a
+  routine never rewrites history. The running rest timer lives on the workout row
+  (`rest_started_at`, `rest_duration_s`), which is what makes it survive a force-quit.
+- Pre-fill (in order): the same set last time → today's previous set of that type → last time's
+  last set → **today's last set of any type** (so the first working set after warm-ups starts from
+  the last warm-up) → the routine's lower rep bound.
+- Set type and RIR/RPE chips sit under the ✓ button; leaving them alone logs a working set with no
+  effort, so the 1-tap path is unchanged. "Repeat" (copy icon) logs today's last set exactly.
+- Rest alerts: one fixed notification id, so a new rest replaces the pending alert; permission is
+  asked the first time you start a workout, not at launch. In the app the end of rest is a haptic
+  instead of a banner. Expo Go prints a "not fully supported" warning for expo-notifications
+  (that is about remote push); it is filtered from the on-screen log in `logbox.ts`.
+- Times of day follow the phone's region format (18:05 or 6:05 PM) instead of a fixed 24-hour clock.
+- Pushes to `main` and tag pushes are refused from this cloud session, so each phase is a branch
+  and a pull request you merge. No `phase-N` tags.
+- Not yet (Phase 2B as planned): PRs, e1RM, charts, progression suggestions, 90-day training demo
+  data. The export is one-way until the import in Phase 7.
+
 ## 8. Languages
 
 Phase 1: English (source) + Swedish. Phase 7 adds: Spanish, Portuguese (BR), French, German, Italian, Dutch, Polish, Danish, Norwegian Bokmål, Finnish, Turkish, Russian, Ukrainian, Arabic (RTL), Hindi, Indonesian, Vietnamese, Japanese, Korean, Chinese (Simplified). Adding another later = one folder of JSON files; `src/i18n/i18n.test.ts` fails CI on missing keys, broken `{{placeholders}}` or missing plural forms. Exercise names are translated; food names come from OFF in your language when available, otherwise as published by the source.
 
 ## 9. Other defaults (change any of these by saying so)
 
-- Units: metric (kg, cm, kcal), 24-hour clock, week starts Monday, day ends at 04:00. Stored canonically, so lb/ft display could be added later without migrations.
+- Units: metric (kg, cm, kcal), clock format from the phone's region, week starts Monday, day ends at 04:00. Stored canonically, so lb/ft display could be added later without migrations.
 - Effort: RIR by default, RPE switchable. Rest: 2:00 compounds, 1:30 isolation, per-exercise override. Bar 20 kg; plates 25/20/15/10/5/2.5/1.25 kg.
 - Meal slots: Breakfast, Lunch, Dinner, Snacks (editable). Water tracking off.
 - Check-in day: Monday. Max one target change per 7 days.
 - Privacy: no accounts, analytics or crash reporting. Network only for food lookups (and AI if you turn it on).
-- Git: commits pushed to `main` after checks pass, tagged `phase-N`; CI runs on every push.
+- Git: each phase on a `claude/phase-N` branch, merged into `main` by you through a pull request; CI runs on every push and pull request.
 - App display name: "Fitness" (placeholder; rename any time).

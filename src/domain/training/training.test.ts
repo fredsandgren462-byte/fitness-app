@@ -140,6 +140,22 @@ describe('prefillNextSet', () => {
     });
   });
 
+  it('starts the first working set from the last warm-up when there is no working history', () => {
+    const today = [set(40, 8, 'warmup'), set(60, 5, 'warmup')];
+    expect(prefillNextSet({ loadType: 'external', today, previous: [], repMin: 8 })).toEqual({
+      setType: 'working',
+      source: 'today',
+      loadKg: 60,
+      reps: 5,
+      durationS: null,
+      distanceM: null,
+    });
+    // Last time's working sets still win over today's warm-ups.
+    expect(
+      prefillNextSet({ loadType: 'external', today, previous: [set(80, 8)], repMin: 8 }),
+    ).toMatchObject({ loadKg: 80, reps: 8, source: 'previous' });
+  });
+
   it('with no history at all, leaves fields empty (0 added weight for body-weight lifts)', () => {
     expect(
       prefillNextSet({ loadType: 'external', today: [], previous: [], repMin: null }),

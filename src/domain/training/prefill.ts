@@ -32,7 +32,9 @@ const values = (s: SetValues): SetValues => ({
  * 1. Same set last time (the n-th set of this type) → copy it. If the weight was changed on the
  *    previous set today (vs. the same set last time), keep today's weight: a change carries forward.
  * 2. Otherwise repeat today's last set of this type, then last time's last set of this type.
- * 3. No history: reps from the routine's lower bound; weight left empty (added/assisted = 0).
+ * 3. No history of this type: today's last set of any type (the first working set after warm-ups
+ *    starts from the last warm-up, one + away).
+ * 4. No history: reps from the routine's lower bound; weight left empty (added/assisted = 0).
  */
 export function prefillNextSet(input: PrefillInput): SetDraft {
   const setType = input.setType ?? 'working';
@@ -53,6 +55,8 @@ export function prefillNextSet(input: PrefillInput): SetDraft {
   if (lastToday) return { ...values(lastToday), setType, source: 'today' };
   const lastPrevious = previous[previous.length - 1];
   if (lastPrevious) return { ...values(lastPrevious), setType, source: 'previous' };
+  const lastAnyToday = input.today[input.today.length - 1];
+  if (lastAnyToday) return { ...values(lastAnyToday), setType, source: 'today' };
 
   const f = fieldsFor(input.loadType);
   return {

@@ -24,8 +24,9 @@ In the cloud sandbox api.expo.dev is blocked: prefix Expo CLI commands with `EXP
 ## Workflow rules
 
 - One phase at a time (see PLAN.md §5). A phase ends with typecheck, lint, format:check, tests and
-  bundle:check all green, a 5-line summary with phone test steps, a commit and a `phase-N` tag. Do
-  not start the next phase until the user says go.
+  bundle:check all green, a 5-line summary with phone test steps, and commits pushed to a
+  `claude/phase-N` branch (pushes to `main` and tags are refused from the cloud session; the user
+  merges a pull request). Do not start the next phase until the user says go.
 - Check library versions and APIs against official docs or the installed package, not memory.
   Prefer no new dependency; any new one must work in **Expo Go** (no custom native code).
 - **Never invent nutrition data.** Every food value comes from a cited source (Open Food Facts,
@@ -78,6 +79,13 @@ src/domain     Pure TypeScript. No React/RN/Expo/Drizzle/Zod/i18n, no I/O, no Da
   `test/render.tsx` renders a screen with all providers on a real in-memory database
   (better-sqlite3 + the same migrations), and `expectAccessibleControls()` checks names and
   tap targets. `src/features/app-shell/AppShell.test.tsx` boots the real router.
+  `await screen.unmount()` too, and wrap direct repository writes made after rendering in
+  `await act(async () => …)`. Device services (notifications, haptics, share, keep-awake) are
+  mocked for every test in `test/setupAfterEnv.ts`; assert on those mocks.
+- Screens read the time with `useClock()` (the same clock the repositories use; fake in tests),
+  never `Date.now()`. Route files read params (`useLocalSearchParams`) and pass them as props, so
+  feature screens are testable without the router. Tests mock `expo-router` as
+  `{ useRouter: () => mockRouter, Stack: { Screen: () => null } }`.
 - Migrations: change the schema, run `npm run db:generate`, commit the generated SQL and
   `meta/`. Never edit a generated migration. Add a repository test for the new table.
 - i18n: every user-facing string goes in `src/i18n/locales/en/*.json` first, with the same keys in
@@ -100,6 +108,8 @@ src/domain     Pure TypeScript. No React/RN/Expo/Drizzle/Zod/i18n, no I/O, no Da
 
 - Expo Go runs only the newest SDK. When SDK 59 becomes stable, upgrade before the user's Expo Go
   updates (`npx expo install expo@^59 --fix`, then the full check). See PLAN.md R1.
+- `expo-notifications` works in Expo Go for LOCAL notifications only (the rest timer). Its
+  import-time warning about Expo Go is about remote push and is filtered in `logbox.ts`.
 - Hermes lacks `Intl.PluralRules` (polyfilled by `intl-pluralrules` in `index.ts`) and
   `formatToParts`/`timeZone` on iOS are unconfirmed: don't use them.
 - Victory Native needs a newer Skia than Expo Go ships: charts are our own react-native-svg

@@ -26,6 +26,11 @@ If the phone can't connect (for example on guest or office Wi-Fi), run `npx expo
 
 To update later: `git pull && npm install && npx expo start`.
 
+## Your data
+
+Everything is stored inside Expo Go on the phone. **Deleting Expo Go deletes it.** To keep a
+copy, use _More → Export everything (JSON)_ and save the file to Files or iCloud Drive.
+
 ## For development
 
 See [CLAUDE.md](CLAUDE.md) for commands, conventions and architecture rules, and
