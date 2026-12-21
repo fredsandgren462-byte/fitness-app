@@ -65,3 +65,17 @@ export function linePath(points: readonly Point[]): string {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Index of the value in ascending `xs` closest to `x` (ties go left); -1 when empty. */
+export function nearestIndex(xs: readonly number[], x: number): number {
+  if (xs.length === 0) return -1;
+  let lo = 0;
+  let hi = xs.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((xs[mid] as number) < x) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && x - (xs[lo - 1] as number) <= (xs[lo] as number) - x) return lo - 1;
+  return lo;
+}

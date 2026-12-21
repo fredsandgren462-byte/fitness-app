@@ -1,6 +1,7 @@
 import enCommon from './locales/en/common.json';
 import enExercises from './locales/en/exercises.json';
 import enOnboarding from './locales/en/onboarding.json';
+import enProgress from './locales/en/progress.json';
 import enSettings from './locales/en/settings.json';
 import enTargets from './locales/en/targets.json';
 import enToday from './locales/en/today.json';
@@ -8,6 +9,7 @@ import enTraining from './locales/en/training.json';
 import svCommon from './locales/sv/common.json';
 import svExercises from './locales/sv/exercises.json';
 import svOnboarding from './locales/sv/onboarding.json';
+import svProgress from './locales/sv/progress.json';
 import svSettings from './locales/sv/settings.json';
 import svTargets from './locales/sv/targets.json';
 import svToday from './locales/sv/today.json';
@@ -21,6 +23,7 @@ export const NAMESPACES = [
   'settings',
   'training',
   'exercises',
+  'progress',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
@@ -34,6 +37,7 @@ export const resources = {
     settings: enSettings,
     training: enTraining,
     exercises: enExercises,
+    progress: enProgress,
   },
   sv: {
     common: svCommon,
@@ -43,6 +47,7 @@ export const resources = {
     settings: svSettings,
     training: svTraining,
     exercises: svExercises,
+    progress: svProgress,
   },
 } as const;
 

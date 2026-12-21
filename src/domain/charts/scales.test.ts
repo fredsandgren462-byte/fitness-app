@@ -1,4 +1,4 @@
-import { linePath, linearScale, niceTicks } from './scales';
+import { linePath, linearScale, nearestIndex, niceTicks } from './scales';
 
 describe('linearScale', () => {
   it('maps the domain onto the range, including inverted (SVG y grows down)', () => {
@@ -36,5 +36,19 @@ describe('linePath', () => {
         { x: 5.123, y: 2 },
       ]),
     ).toBe('M0 10 L5.12 2');
+  });
+});
+
+describe('nearestIndex', () => {
+  it('finds the closest x, ties to the left, and handles edges', () => {
+    const xs = [0, 10, 20, 40];
+    expect(nearestIndex([], 5)).toBe(-1);
+    expect(nearestIndex(xs, -5)).toBe(0);
+    expect(nearestIndex(xs, 4)).toBe(0);
+    expect(nearestIndex(xs, 5)).toBe(0);
+    expect(nearestIndex(xs, 6)).toBe(1);
+    expect(nearestIndex(xs, 31)).toBe(3);
+    expect(nearestIndex(xs, 99)).toBe(3);
+    expect(nearestIndex([7], 0)).toBe(0);
   });
 });

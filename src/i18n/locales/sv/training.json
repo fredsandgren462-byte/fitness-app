@@ -101,7 +101,11 @@
     "valuesAssisted": "{{load}} kg assistans × {{reps}}",
     "valuesTime": "{{time}}",
     "valuesDistance": "{{km}} km på {{time}}",
-    "valuesDistanceOnly": "{{km}} km"
+    "valuesDistanceOnly": "{{km}} km",
+    "loadKg": "{{load}} kg",
+    "loadAdded": "kroppsvikt + {{load}} kg",
+    "loadAssisted": "{{load}} kg assistans",
+    "loadBodyweight": "kroppsvikt"
   },
   "setType": {
     "warmup": "Uppvärmning",

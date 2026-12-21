@@ -8,6 +8,8 @@ import { useFormat } from '@/i18n';
 export interface SetText {
   /** "80 kg × 8", "body weight + 10 kg × 6", "1:30", "5 km in 25:00". */
   values: (loadType: LoadType, v: SetValues) => string;
+  /** The weight alone: "80 kg", "body weight + 10 kg", "25 kg assistance", "body weight". */
+  load: (loadType: LoadType, loadKg: number | null) => string;
   /** "80 kg × 8, 8, 7" for the inline "Last:" line, or null with nothing to show. */
   summary: (loadType: LoadType, sets: readonly LoggedSet[]) => string | null;
   /** "RIR 2" / "@8", or null. */
@@ -42,6 +44,15 @@ export function useSetText(): SetText {
         : t('set.valuesDistanceOnly', { km: km(distanceM) });
 
     return {
+      load: (loadType, loadKg) => {
+        if (loadType === 'bodyweight_plus' || loadType === 'assisted') {
+          if (!loadKg) return t('set.loadBodyweight');
+          return t(loadType === 'assisted' ? 'set.loadAssisted' : 'set.loadAdded', {
+            load: kg(loadKg),
+          });
+        }
+        return t('set.loadKg', { load: kg(loadKg ?? 0) });
+      },
       values: (loadType, v) => {
         switch (loadType) {
           case 'time':

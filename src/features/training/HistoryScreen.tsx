@@ -14,6 +14,8 @@ import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/EmptyState';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
+import { useRecordSetIds, useWorkoutRecords } from '../progress/hooks';
+import { useProgressText } from '../progress/text';
 import { useSettings } from '../profile/hooks';
 import { ExerciseCard } from './ExerciseCard';
 import { useExerciseMap, useExerciseName, useHistory, useWorkoutDetail } from './hooks';
@@ -22,7 +24,7 @@ const minutes = (startedAt: number, endedAt: number) =>
   Math.max(1, Math.round((endedAt - startedAt) / 60000));
 
 function HistoryRow({ w, onPress }: { w: WorkoutSummary; onPress: () => void }) {
-  const { t } = useTranslation('training');
+  const { t } = useTranslation(['training', 'progress']);
   const format = useFormat();
   const { colors, spacing } = useTheme();
   const title = w.title ?? t('workout.freestyle');
@@ -31,12 +33,13 @@ function HistoryRow({ w, onPress }: { w: WorkoutSummary; onPress: () => void }) 
     t('history.sets', { count: w.setCount }),
     t('history.minutes', { value: minutes(w.startedAt, w.endedAt) }),
   ].join(' · ');
+  const records = w.prCount > 0 ? t('progress:pr.count', { count: w.prCount }) : null;
   const day = format.day(w.dayKey);
   return (
     <Pressable
       testID={`history-${w.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${day}, ${detail}`}
+      accessibilityLabel={[title, day, detail, records].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: CONTROL_HEIGHT,
@@ -57,6 +60,17 @@ function HistoryRow({ w, onPress }: { w: WorkoutSummary; onPress: () => void }) 
           {detail}
         </AppText>
       </View>
+      {records ? (
+        <View
+          testID={`history-${w.id}-records`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xxs }}
+        >
+          <Icon name="trophy-outline" color="warning" size={16} />
+          <AppText variant="caption" color="warning">
+            {records}
+          </AppText>
+        </View>
+      ) : null}
       <Icon name="chevron-forward" color="textMuted" size={18} />
     </Pressable>
   );
@@ -94,7 +108,7 @@ export function HistoryScreen() {
 
 /** One finished workout: tap a set to fix it; delete the whole workout with Undo. */
 export function SessionScreen({ workoutId }: { workoutId: string }) {
-  const { t } = useTranslation(['training', 'common']);
+  const { t } = useTranslation(['training', 'common', 'progress']);
   const { colors, spacing } = useTheme();
   const format = useFormat();
   const router = useRouter();
@@ -105,6 +119,9 @@ export function SessionScreen({ workoutId }: { workoutId: string }) {
   const items = detail?.exercises ?? [];
   const exercises = useExerciseMap(items.map((i) => i.exerciseId));
   const nameOf = useExerciseName();
+  const records = useWorkoutRecords(workoutId);
+  const recordSetIds = useRecordSetIds(workoutId);
+  const progressText = useProgressText();
 
   if (!detail) {
     return (
@@ -147,6 +164,24 @@ export function SessionScreen({ workoutId }: { workoutId: string }) {
                 {formatClock(Math.round((w.endedAt - w.startedAt) / 1000))}
               </AppText>
             ) : null}
+            {records.length > 0 ? (
+              <View testID="session-records" style={{ gap: spacing.xs, marginTop: spacing.md }}>
+                <AppText variant="label" accessibilityRole="header">
+                  {t('progress:exercise.records')}
+                </AppText>
+                {records.map((r) => {
+                  const ex = exercises.get(r.exerciseId);
+                  return (
+                    <View key={r.id} style={{ flexDirection: 'row', gap: spacing.sm }}>
+                      <Icon name="trophy-outline" color="warning" size={16} />
+                      <AppText style={{ flex: 1 }}>
+                        {`${nameOf(ex)}: ${progressText.record(r, ex?.loadType ?? 'external')}`}
+                      </AppText>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
           </View>
         }
         renderItem={({ item, index }) => {
@@ -163,6 +198,7 @@ export function SessionScreen({ workoutId }: { workoutId: string }) {
               workout={w}
               settings={settings}
               live={false}
+              recordSetIds={recordSetIds}
             />
           );
         }}

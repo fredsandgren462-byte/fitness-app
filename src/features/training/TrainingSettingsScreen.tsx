@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useRepos } from '@/db/react';
 import { PLATE_OPTIONS_KG, REST_LIMITS_S } from '@/domain/training/constants';
+import { PROGRESSION_STEP_LIMITS_KG } from '@/domain/training/progression';
 import type { EffortScale } from '@/domain/training/types';
 import { useFormat } from '@/i18n';
 import { ensureNotificationPermission, notificationsAllowed } from '@/services/notifications';
@@ -28,6 +29,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export function TrainingSettingsScreen() {
+  const { t: tp } = useTranslation('progress');
   const { t } = useTranslation('training');
   const { spacing } = useTheme();
   const format = useFormat();
@@ -118,6 +120,36 @@ export function TrainingSettingsScreen() {
         </View>
         <AppText variant="caption" color="textMuted">
           {t('settings.restHint')}
+        </AppText>
+      </Group>
+
+      <Group title={tp('settings.steps')}>
+        <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <ValueStepper
+            testID="step-upper"
+            label={tp('settings.upper')}
+            unit="kg"
+            value={settings.progressionUpperKg}
+            onChange={(v) => v !== null && repos.settings.update({ progressionUpperKg: v })}
+            step={0.25}
+            decimals
+            min={PROGRESSION_STEP_LIMITS_KG.min}
+            max={PROGRESSION_STEP_LIMITS_KG.max}
+          />
+          <ValueStepper
+            testID="step-lower"
+            label={tp('settings.lower')}
+            unit="kg"
+            value={settings.progressionLowerKg}
+            onChange={(v) => v !== null && repos.settings.update({ progressionLowerKg: v })}
+            step={0.25}
+            decimals
+            min={PROGRESSION_STEP_LIMITS_KG.min}
+            max={PROGRESSION_STEP_LIMITS_KG.max}
+          />
+        </View>
+        <AppText variant="caption" color="textMuted">
+          {tp('settings.stepsHint')}
         </AppText>
       </Group>
 

@@ -1,13 +1,18 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import type { AppSettings, Exercise, SetEntry, Workout, WorkoutDetail } from '@/db/react';
+import { useCelebrations } from '@/state/celebrations';
 import { useTheme } from '@/theme/ThemeProvider';
 import { MIN_TAP_TARGET } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { Badge } from '@/ui/Badge';
 import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
+import { AdviceBlock } from '../progress/AdviceBlock';
+import { useItemAdvice } from '../progress/hooks';
 import { ExerciseActionsSheet } from './ExerciseActionsSheet';
 import { useSetText, type SetText } from './format';
 import { usePreviousSession } from './hooks';
@@ -24,6 +29,7 @@ function SetRow({
   exercise,
   settings,
   text,
+  record,
   onPress,
 }: {
   set: SetEntry;
@@ -31,14 +37,22 @@ function SetRow({
   exercise: Exercise;
   settings: AppSettings;
   text: SetText;
+  /** This set holds a personal record of this workout. */
+  record: boolean;
   onPress: () => void;
 }) {
-  const { t } = useTranslation('training');
+  const { t } = useTranslation(['training', 'progress']);
+  const justCelebrated = useCelebrations((s) => s.setId === set.id);
   const { colors, radii, spacing } = useTheme();
   const values = text.values(exercise.loadType, set);
   const badge = text.typeBadge(set.setType);
   const effort = text.effort(set, settings.effortScale);
-  const spoken = [values, set.setType === 'working' ? null : t(`setType.${set.setType}`), effort]
+  const spoken = [
+    values,
+    set.setType === 'working' ? null : t(`setType.${set.setType}`),
+    effort,
+    record ? t('progress:pr.badgeA11y') : null,
+  ]
     .filter(Boolean)
     .join(', ');
   return (
@@ -61,6 +75,14 @@ function SetRow({
         {badge ?? String(n)}
       </AppText>
       <AppText style={{ flex: 1 }}>{values}</AppText>
+      {record ? (
+        <Badge
+          testID={`record-${set.id}`}
+          icon="trophy-outline"
+          label={t('progress:pr.badge')}
+          celebrate={justCelebrated}
+        />
+      ) : null}
       {effort ? (
         <AppText variant="caption" color="textMuted">
           {effort}
@@ -86,6 +108,7 @@ export function ExerciseCard({
   workout,
   settings,
   live,
+  recordSetIds,
 }: {
   item: WorkoutItem;
   exercise: Exercise | undefined;
@@ -98,11 +121,16 @@ export function ExerciseCard({
   workout: Pick<Workout, 'id' | 'startedAt'>;
   settings: AppSettings;
   live: boolean;
+  /** Sets of this workout that hold a personal record. */
+  recordSetIds: ReadonlySet<string>;
 }) {
-  const { t } = useTranslation('training');
+  const { t } = useTranslation(['training', 'progress']);
   const { colors, radii, spacing } = useTheme();
+  const router = useRouter();
   const text = useSetText();
   const previous = usePreviousSession(item.exerciseId, workout);
+  // Only while logging: suggestions are about the next set.
+  const advice = useItemAdvice(live ? item.id : null);
   const [editing, setEditing] = useState<{ set: SetEntry; n: number } | null>(null);
   const [actions, setActions] = useState(false);
   const [plates, setPlates] = useState(false);
@@ -139,6 +167,14 @@ export function ExerciseCard({
             </AppText>
           ) : null}
         </View>
+        {exercise ? (
+          <IconButton
+            testID={`progress-${item.id}`}
+            icon="stats-chart-outline"
+            label={t('progress:exercise.open', { name })}
+            onPress={() => router.push(`/exercises/${item.exerciseId}`)}
+          />
+        ) : null}
         {live && exercise ? (
           <IconButton
             testID={`actions-${item.id}`}
@@ -155,6 +191,9 @@ export function ExerciseCard({
         </AppText>
       ) : null}
       {item.notes ? <AppText color="textMuted">{item.notes}</AppText> : null}
+      {advice && exercise ? (
+        <AdviceBlock testID={`advice-${item.id}`} advice={advice} loadType={exercise.loadType} />
+      ) : null}
 
       {exercise
         ? item.sets.map((s, i) => (
@@ -165,6 +204,7 @@ export function ExerciseCard({
               exercise={exercise}
               settings={settings}
               text={text}
+              record={recordSetIds.has(s.id)}
               onPress={() => setEditing({ set: s, n: i + 1 })}
             />
           ))
@@ -179,6 +219,14 @@ export function ExerciseCard({
           repMin={item.repMin}
           effortScale={settings.effortScale}
           barKg={settings.barKg}
+          progression={
+            advice?.progression?.kind === 'increase'
+              ? {
+                  loadKg: advice.progression.toKg,
+                  reps: advice.progression.repMin,
+                }
+              : null
+          }
         />
       ) : null}
 

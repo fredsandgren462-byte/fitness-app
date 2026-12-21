@@ -9,11 +9,14 @@ import {
   type SetValues,
 } from '@/domain/training/types';
 import { haptics } from '@/services/haptics';
+import { useCelebrations } from '@/state/celebrations';
 import { useToastStore } from '@/state/toast';
 import { useWorkoutDrafts, type SetDraftPatch } from '@/state/workoutDrafts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { useReduceMotion } from '@/ui/useReduceMotion';
+import { useProgressText } from '../progress/text';
 import { useSetText } from './format';
 import { EffortChips, SetFields, SetTypeChips } from './SetInputs';
 
@@ -35,6 +38,7 @@ export function NextSetPanel({
   repMin,
   effortScale,
   barKg,
+  progression = null,
 }: {
   itemId: string;
   exercise: Exercise;
@@ -43,8 +47,14 @@ export function NextSetPanel({
   repMin: number | null;
   effortScale: EffortScale;
   barKg: number;
+  /** A double-progression step to pre-fill working sets with (see suggestProgression). */
+  progression?: { loadKg: number; reps: number } | null;
 }) {
-  const { t } = useTranslation('training');
+  const { t } = useTranslation(['training', 'progress']);
+  const progressText = useProgressText();
+  const celebrate = useCelebrations((s) => s.celebrate);
+  // Read while the panel is on screen, so it is known by the time a set is logged.
+  const reduceMotion = useReduceMotion();
   const { spacing } = useTheme();
   const repos = useRepos();
   const text = useSetText();
@@ -60,6 +70,7 @@ export function NextSetPanel({
     previous,
     repMin,
     setType,
+    progression,
   });
   const values: SetValues = {
     loadKg: pick(draft, base, 'loadKg'),
@@ -76,7 +87,7 @@ export function NextSetPanel({
       showToast(t('set.invalid'));
       return;
     }
-    repos.workouts.logSet(itemId, {
+    const { set: saved, prs } = repos.workouts.logSet(itemId, {
       setType: set.setType,
       loadKg: set.loadKg,
       reps: set.reps,
@@ -86,7 +97,17 @@ export function NextSetPanel({
       rpe: set.rpe,
     });
     clear(itemId);
-    haptics.setLogged();
+    if (prs.length > 0) {
+      haptics.record();
+      if (!reduceMotion) celebrate(saved.id);
+      showToast(
+        t('progress:pr.toast', {
+          list: prs.map((r) => progressText.record(r, exercise.loadType)).join('; '),
+        }),
+      );
+    } else {
+      haptics.setLogged();
+    }
   };
 
   return (

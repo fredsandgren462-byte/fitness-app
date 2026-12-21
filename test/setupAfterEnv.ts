@@ -10,7 +10,7 @@ jest.mock('@/services/notifications', () => ({
   cancelRestEnd: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/services/haptics', () => ({
-  haptics: { setLogged: jest.fn(), restDone: jest.fn(), selection: jest.fn() },
+  haptics: { setLogged: jest.fn(), restDone: jest.fn(), record: jest.fn(), selection: jest.fn() },
 }));
 jest.mock('@/services/share', () => ({
   shareJsonFile: jest.fn(() => Promise.resolve()),

@@ -13,6 +13,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { Icon } from '@/ui/Icon';
 import { ListRow, Section } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
+import { VolumeCard } from '../progress/VolumeScreen';
 import { useActiveSetCount, useActiveWorkout, useHistory, useRoutines } from './hooks';
 
 /** Card shown on Train and Today while a workout is in progress. */
@@ -149,6 +150,8 @@ export function TrainScreen() {
           />
         </>
       )}
+
+      <VolumeCard />
 
       <Section>
         <ListRow

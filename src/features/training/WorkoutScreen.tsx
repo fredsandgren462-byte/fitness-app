@@ -14,6 +14,7 @@ import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
+import { useRecordSetIds } from '../progress/hooks';
 import { useSettings } from '../profile/hooks';
 import { ExerciseCard } from './ExerciseCard';
 import {
@@ -51,6 +52,7 @@ function LiveWorkout({ workout }: { workout: Workout }) {
   const exercises = useExerciseMap(items.map((i) => i.exerciseId));
   const nameOf = useExerciseName();
   const labels = supersetLabels(items);
+  const recordSetIds = useRecordSetIds(workout.id);
 
   const addExercise = () => router.push(`/exercises/pick?to=workout&id=${workout.id}`);
   const finish = () => {
@@ -121,6 +123,7 @@ function LiveWorkout({ workout }: { workout: Workout }) {
                 workout={workout}
                 settings={settings}
                 live
+                recordSetIds={recordSetIds}
               />
             );
           }}
