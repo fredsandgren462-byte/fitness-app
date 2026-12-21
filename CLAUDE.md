@@ -59,13 +59,18 @@ src/domain     Pure TypeScript. No React/RN/Expo/Drizzle/Zod/i18n, no I/O, no Da
 - **Zod at every boundary**: repository inputs, JSON columns read back from SQLite, form steps,
   imports and (later) network responses.
 - **Every record** has `id` (UUID text), `created_at`, `updated_at`, `deleted_at` (soft delete).
-  Deleting is soft and offers Undo through a toast; restore clears `deleted_at`.
+  Deleting is soft and offers Undo through a toast; restore clears `deleted_at`. The exception is
+  **derived tables** (`src/db/schema/derived.ts`): caches with no soft delete, never exported.
 - **Canonical units in storage**: kg, cm, g, kcal, minutes. Convert only for display/input.
 - **Time**: instants are UTC epoch ms. Each record also stores `tz_offset_min` (minutes east of
   UTC at that instant) and a `day_key` (`YYYY-MM-DD`) computed with the user's day boundary
   (default 04:00). Use `dayKeyFor` / `resolveLocalTime` from `src/domain/time`; never derive days
   from `Intl` time zones (Hermes support is unconfirmed). Changing the boundary recomputes keys.
-- **Heavy stats are computed at save time** (derived tables, Phase 2B+), never while rendering.
+- **Heavy stats are computed at save time** (derived tables), never while rendering. Any write
+  that changes logged sets, their workout or an exercise's muscles/load type calls the refreshers
+  in `src/db/derived/` inside the same transaction and lists `DERIVED_TABLES` in `writeTx`.
+  Changing a derivation rule? Bump `DERIVED_VERSION`: every database rebuilds once on launch.
+  Tests compare the incremental result with `rebuildDerived()`.
 - **Lists are virtualized** (FlatList/SectionList) once they can grow.
 - Demo mode uses a separate `demo.db`, seeded deterministically (`src/db/seed/demo.ts`). Real data
   in `app.db` is never touched by it.
@@ -113,7 +118,12 @@ src/domain     Pure TypeScript. No React/RN/Expo/Drizzle/Zod/i18n, no I/O, no Da
 - Hermes lacks `Intl.PluralRules` (polyfilled by `intl-pluralrules` in `index.ts`) and
   `formatToParts`/`timeZone` on iOS are unconfirmed: don't use them.
 - Victory Native needs a newer Skia than Expo Go ships: charts are our own react-native-svg
-  components with pure maths in `src/domain/charts` (Phase 2B+).
+  components (`src/ui/LineChart.tsx`, `TargetBars.tsx`) with pure maths in `src/domain/charts`.
+  VoiceOver must be able to read every chart: a spoken summary plus a data table (LineChart) or
+  one labelled element per bar (TargetBars). Colours come from the `chart*` tokens.
+- Animations check Reduce Motion (`useReduceMotion` in `src/ui`). React Native's Jest setup mocks
+  `AccessibilityInfo.isReduceMotionEnabled` as resolving `false`; a test that changes it must put
+  that back (`mockResolvedValue(false)`), not `mockRestore()`.
 - ESLint stays on v9: `eslint-plugin-react` (via eslint-config-expo) does not run on ESLint 10 yet.
 - Drizzle's expo-sqlite driver is synchronous; repositories are typed against
   `BaseSQLiteDatabase<'sync', …>` so the same code runs on better-sqlite3 in Jest.

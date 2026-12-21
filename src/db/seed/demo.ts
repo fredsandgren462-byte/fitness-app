@@ -3,7 +3,9 @@ import { addDays, dayKeyFor, DAY_MS, MINUTE_MS, type DayKey } from '@/domain/tim
 import type { Clock } from '@/domain/time/clock';
 import type { OffsetResolver } from '@/domain/time/localTime';
 import { completeOnboarding, recalculateTargets } from '../repositories/actions';
+import { selectSettings } from '../repositories/settings';
 import { insertWeight } from '../repositories/weights';
+import { seedDemoTraining } from './demoTraining';
 import { createChangeBus } from '../bus';
 import type { AppDatabase, RepoDeps } from '../types';
 
@@ -32,6 +34,8 @@ export interface DemoSeedOptions {
   timeZone: string;
   seed?: number;
   days?: number;
+  /** Routine names in the app's language (the demo person's routines). */
+  routineNames?: { upper: string; lower: string };
 }
 
 export interface DemoSeedSummary {
@@ -39,12 +43,15 @@ export interface DemoSeedSummary {
   lastDay: DayKey;
   weighIns: number;
   targets: number;
+  workouts: number;
 }
 
 /**
  * Deterministic 90-day history. Grows with each phase (workouts, food, sleep…).
  * Phase 1: onboarding 90 days ago, daily weigh-ins with realistic noise and gaps, and a target
  * recalculation every 4 weeks as weight drops.
+ * Phase 2: an upper/lower split 4×/week following double progression, with a stall and a deload
+ * (see demoTraining.ts); records, stats and weekly volume are built at the end.
  */
 export function seedDemoData(db: AppDatabase, opts: DemoSeedOptions): DemoSeedSummary {
   const rng = createRng(opts.seed ?? DEMO_SEED);
@@ -72,6 +79,7 @@ export function seedDemoData(db: AppDatabase, opts: DemoSeedOptions): DemoSeedSu
 
   let weighIns = 1;
   let targets = 1;
+  const weights = [{ at: now, kg: startWeight }];
   // True weight falls ~0.38 kg/week; scale weight adds water noise and weekend bumps.
   for (let i = 1; i < days; i++) {
     now = morningOf(opts.nowMs - (days - i) * DAY_MS);
@@ -81,11 +89,23 @@ export function seedDemoData(db: AppDatabase, opts: DemoSeedOptions): DemoSeedSu
     if (rng.chance(0.14)) continue; // missed weigh-in
     const scale = Math.round((trueWeight + weekendBump + rng.normal(0, 0.35)) * 10) / 10;
     insertWeight(db, deps, { weightKg: scale });
+    weights.push({ at: now, kg: scale });
     weighIns++;
     if (i % 28 === 0) {
       if (recalculateTargets(deps).changed) targets++;
     }
   }
 
-  return { firstDay, lastDay: addDays(firstDay, days - 1), weighIns, targets };
+  const settings = selectSettings(db);
+  const workouts = seedDemoTraining(db, rng, {
+    nowMs: opts.nowMs,
+    days,
+    offsetAt: opts.offsetAt,
+    dayBoundaryMin: settings?.dayBoundaryMin ?? 240,
+    weekStartsOn: settings?.weekStartsOn ?? 1,
+    weights,
+    names: opts.routineNames ?? { upper: 'Upper body', lower: 'Lower body' },
+  });
+
+  return { firstDay, lastDay: addDays(firstDay, days - 1), weighIns, targets, workouts };
 }

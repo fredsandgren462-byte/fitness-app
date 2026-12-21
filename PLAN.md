@@ -109,7 +109,7 @@ erDiagram
     EXERCISE ||--o{ WORKOUT_EXERCISE : "performed as"
     WORKOUT_EXERCISE ||--o{ SET_ENTRY : "has"
     SET_ENTRY |o--o{ PERSONAL_RECORD : "sets"
-    WORKOUT_EXERCISE ||--|| EXERCISE_SESSION_STAT : "summarised by"
+    WORKOUT ||--o{ EXERCISE_SESSION_STAT : "one per exercise"
 
     FOOD ||--o{ FOOD_SERVING : "has portions"
     RECIPE ||--o{ RECIPE_ITEM : "made of"
@@ -142,10 +142,8 @@ erDiagram
         text effort_scale "rir|rpe"
         int  rest_compound_s "120"
         int  rest_isolation_s "90"
-        real increment_upper_kg "2.5"
-        real increment_lower_kg "5"
-        int  weekly_sets_min "10"
-        int  weekly_sets_max "20"
+        real progression_upper_kg "2.5"
+        real progression_lower_kg "5"
         real protein_g_per_kg
         real fat_min_pct "25"
         int  sleep_target_min "480"
@@ -254,23 +252,35 @@ erDiagram
         text notes
     }
     PERSONAL_RECORD {
-        text id PK
-        text exercise_id FK
-        text set_entry_id FK
+        text id PK "workout:exercise:kind"
+        text exercise_id
+        text workout_id
+        text set_entry_id "null for session volume"
         text kind "max_load|reps_at_load|e1rm|session_volume"
         real value
-        real at_load_kg "for reps_at_load"
+        real previous_value
+        real load_kg
+        int  reps
         int  achieved_at
     }
     EXERCISE_SESSION_STAT {
-        text workout_exercise_id PK
-        text exercise_id
+        text workout_id PK
+        text exercise_id PK
         text day_key
-        real best_e1rm_kg
+        int  started_at
+        real best_e1rm_kg "Epley"
+        real best_e1rm_brzycki_kg
         real top_load_kg
         int  top_reps
         real volume_kg
-        real hard_sets
+        int  hard_sets
+        int  working_sets
+        int  best_duration_s
+        real total_distance_m
+    }
+    DERIVED_STATE {
+        text name PK
+        int  version "rebuild when rules change"
     }
     FOOD {
         text id PK
@@ -398,7 +408,7 @@ erDiagram
 ```
 
 👤 user tables: PROFILE, SETTINGS, TARGET, CHECK_IN, EXERCISE (custom), EXERCISE_MUSCLE, ROUTINE, ROUTINE_EXERCISE, WORKOUT, WORKOUT_EXERCISE, SET_ENTRY, FOOD, FOOD_SERVING, RECIPE, RECIPE_ITEM, MEAL_SLOT, FOOD_LOG, WATER_LOG, DAY_STATUS, WEIGHT_ENTRY, SLEEP_ENTRY, TIP_FEEDBACK.
-⚙️ derived: PERSONAL_RECORD, EXERCISE_SESSION_STAT, DAILY_SUMMARY, MUSCLE_WEEK_VOLUME.
+⚙️ derived: PERSONAL_RECORD, EXERCISE_SESSION_STAT, DAILY_SUMMARY, MUSCLE_WEEK_VOLUME (plus DERIVED_STATE, their version marker).
 
 Notes:
 
@@ -497,10 +507,11 @@ e1RM (Epley and Brzycki, both labelled; Epley is the one number used for charts,
 
 Acceptance:
 
-- [ ] Each suggestion and PR states its rule and numbers (e.g. "All 3 sets hit 10 reps (top of 8–10) → +2.5 kg").
-- [ ] Warm-ups never count toward PRs or hard sets; secondary muscles count ½.
-- [ ] Charts are readable by VoiceOver (summary label + data table fallback).
-- [ ] Domain tests cover: no history, single session, gaps of weeks, bodyweight/assisted loads.
+- [x] ✔ Each suggestion and PR states its rule and numbers (e.g. "Last time every set at 80 kg reached the top of 8–12 reps (12, 12, 12). Rule: then add 2.5 kg and start again at 8 reps.").
+- [x] ✔ Warm-ups never count toward PRs or hard sets; secondary muscles count ½.
+- [x] ✔ Charts are readable by VoiceOver (summary label + data table fallback).
+- [x] ✔ Domain tests cover: no history, single session, gaps of weeks, bodyweight/assisted loads.
+- [ ] 📱 The record celebration (haptic + badge pop) feels right, and with Reduce Motion on the badge just appears.
 
 ### Phase 3 — Nutrition
 
@@ -627,6 +638,36 @@ Deviations and decisions:
   and a pull request you merge. No `phase-N` tags.
 - Not yet (Phase 2B as planned): PRs, e1RM, charts, progression suggestions, 90-day training demo
   data. The export is one-way until the import in Phase 7.
+
+**Phase 2B (2026-12-21).** 371 tests in 20 suites; typecheck, lint, format and iOS bundle pass.
+Deviations and decisions:
+
+- Derived tables (migration 0002): one stats row per exercise per **workout** (two blocks of the
+  same exercise in one workout are one session), records, weekly hard sets per muscle. They are
+  rewritten in the same transaction as every set write, have no soft delete and are left out of
+  the export. `rebuildDerived()` runs after a day-boundary or week-start change and once on launch
+  when `derived_state.version` is older than the code's (so Phase 2A data gets its stats on first
+  open). Tests check that incremental updates equal a full rebuild after edits, deletes and undo.
+- Records: one per kind per exercise per workout (the best set that session). Your first session
+  is the baseline, not a record. The live celebration compares each set with everything before it,
+  including earlier sets today. Timed and cardio exercises get stats and charts but no records yet.
+- A "hard set" is any non-warm-up set unless its logged effort says it was easier than 4 reps in
+  reserve (RPE 6); no effort logged counts as hard (Refalo 2023). The 10–20 range is a cited
+  constant, not a setting (the settings table in §3 listed it as editable; say if you want that).
+- Suggestions are computed from the last session when you open the exercise, shown with their rule
+  and numbers, and an "add weight" step pre-fills the next working set, so following it is still
+  one tap. Dumbbells, kettlebells and bands use their own step; settings hold the upper/lower step.
+- Stall: at least 3 sessions and 21 days since the best e1RM; a break of more than 14 days starts
+  the count again. Deload weight is 10 % off rounded **down** to a loadable step; if a lighter
+  week was already taken, it suggests a variation instead.
+- Charts: our own react-native-svg line chart (the only new dependency, Expo Go compatible).
+  VoiceOver reads one summary sentence; "Show data" opens the full table. Tap the plot to read a
+  point. Metrics without data are hidden (no e1RM for sets above 10 reps).
+- Exercise screen: `/exercises/[id]` is now the progress page; editing your own exercise moved to
+  `/exercises/[id]/edit`.
+- Demo data: an upper/lower split 4×/week that follows the same progression rule, with a bench
+  stall in the last month and a squat deload mid-way. A demo opened before this phase keeps its old
+  data until you tap "Regenerate demo data".
 
 ## 8. Languages
 

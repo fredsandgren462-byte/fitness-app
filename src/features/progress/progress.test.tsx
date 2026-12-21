@@ -234,6 +234,18 @@ describe('exercise progress', () => {
     await screen.unmount();
   });
 
+  it('charts the top weight when no set qualifies for an e1RM (over 10 reps)', async () => {
+    const t = createOnboardedRepos();
+    const RAISE = seededExerciseId('lateral_raise');
+    past(t, 5, RAISE, kgReps(10, 15, 3));
+    past(t, 2, RAISE, kgReps(10, 16, 3));
+    await renderScreen(<ExerciseProgressScreen exerciseId={RAISE} />, { test: t });
+    expect(screen.queryByLabelText('Chart: Est. 1RM')).toBeNull();
+    expect(screen.getByLabelText(/^Top weight over 2 sessions: /)).toBeTruthy();
+    expect(screen.getByText('Heaviest: 10 kg × 16')).toBeTruthy();
+    await screen.unmount();
+  });
+
   it('reads one session without a trend', async () => {
     const t = createOnboardedRepos();
     past(t, 2, BENCH, kgReps(80, 8));

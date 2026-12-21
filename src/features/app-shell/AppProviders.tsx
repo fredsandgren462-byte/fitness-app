@@ -6,7 +6,8 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DatabaseProvider, readSelectedDb, type DatabaseProviderProps } from '@/db/react';
 import { seedDemoData } from '@/db/seed/demo';
-import { I18nProvider } from '@/i18n';
+import { I18nProvider, pickLanguage } from '@/i18n';
+import { resources } from '@/i18n/resources';
 import { deviceClock } from '@/services/clock';
 import { deviceLanguageTags, deviceTimeZone } from '@/services/device';
 import { newId } from '@/services/ids';
@@ -21,10 +22,13 @@ import { RestTimerBridge } from '../training/RestTimerBridge';
 /** Seeds demo.db the first time demo mode is opened (stable reference for the provider effect). */
 const seedIfDemo: NonNullable<DatabaseProviderProps['onReady']> = ({ name, db, repos }) => {
   if (name === 'demo' && !repos.profile.get()) {
+    // The demo database starts on the phone's language.
+    const names = resources[pickLanguage(null, deviceLanguageTags())].training.routines;
     seedDemoData(db, {
       nowMs: deviceClock.now(),
       offsetAt: deviceClock.offsetAt,
       timeZone: deviceTimeZone(),
+      routineNames: { upper: names.demoUpper, lower: names.demoLower },
     });
   }
 };

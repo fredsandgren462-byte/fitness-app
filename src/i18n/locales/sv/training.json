@@ -30,7 +30,9 @@
     "deleted": "Programmet raderades",
     "addExercise": "Lägg till övning",
     "itemsEmptyTitle": "Inga övningar än",
-    "itemsEmptyBody": "Lägg till dagens övningar. Varje övning börjar med 3 set à 8–12 reps; ändra så att det passar dig."
+    "itemsEmptyBody": "Lägg till dagens övningar. Varje övning börjar med 3 set à 8–12 reps; ändra så att det passar dig.",
+    "demoUpper": "Överkropp",
+    "demoLower": "Underkropp"
   },
   "item": {
     "sets": "Set",

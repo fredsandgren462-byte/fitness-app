@@ -100,7 +100,11 @@ function ProgressBody({ exercise, progress }: { exercise: Exercise; progress: Ex
   const format = useFormat();
   const text = useProgressText();
   const setText = useSetText();
-  const metrics = metricsFor(exercise);
+  // Only metrics with data: e.g. no e1RM for sets above 10 reps (lateral raises at 12–20).
+  const available = metricsFor(exercise).filter((m) =>
+    progress.sessions.some((s) => valueOf(s, m) !== null),
+  );
+  const metrics = available.length > 0 ? available : metricsFor(exercise);
   const [picked, setMetric] = useState<Metric>(metrics[0] as Metric);
   // A custom exercise can change how it is logged: fall back to a metric it has.
   const metric = metrics.includes(picked) ? picked : (metrics[0] as Metric);

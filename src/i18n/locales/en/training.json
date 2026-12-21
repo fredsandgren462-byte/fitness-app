@@ -30,7 +30,9 @@
     "deleted": "Routine deleted",
     "addExercise": "Add exercise",
     "itemsEmptyTitle": "No exercises yet",
-    "itemsEmptyBody": "Add this day's exercises. Each starts at 3 sets of 8–12 reps; change them to suit you."
+    "itemsEmptyBody": "Add this day's exercises. Each starts at 3 sets of 8–12 reps; change them to suit you.",
+    "demoUpper": "Upper body",
+    "demoLower": "Lower body"
   },
   "item": {
     "sets": "Sets",
