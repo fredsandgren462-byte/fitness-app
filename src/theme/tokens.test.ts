@@ -33,6 +33,10 @@ describe.each(Object.entries(palettes))('%s palette', (_name, p) => {
   it.each(['surface', 'bg'] as const)('control borders on %s meet 3:1', (bg) => {
     expect(contrastRatio(p.borderStrong, p[bg])).toBeGreaterThanOrEqual(3);
   });
+  it('chart series is visible on surfaces (3:1)', () => {
+    expect(contrastRatio(p.chart, p.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(p.chart, p.bg)).toBeGreaterThanOrEqual(3);
+  });
   it('focus ring is visible on surfaces (3:1)', () => {
     expect(contrastRatio(p.focus, p.surface)).toBeGreaterThanOrEqual(3);
   });

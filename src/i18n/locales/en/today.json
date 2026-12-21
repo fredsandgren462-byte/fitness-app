@@ -6,7 +6,8 @@
   "weightOn": "{{weight}} on {{date}}",
   "workout": {
     "title": "Workout",
-    "empty": "Workout logging arrives in the next update. Your routines and today's session will show here."
+    "empty": "No workout yet today. Start an empty one or one of your routines.",
+    "go": "Start a workout"
   },
   "sleep": {
     "title": "Sleep",

@@ -45,7 +45,9 @@
   "a11y": {
     "stepOf": "Steg {{current}} av {{total}}",
     "selected": "vald",
-    "opensScreen": "Öppnar {{screen}}"
+    "opensScreen": "Öppnar {{screen}}",
+    "decrease": "Minska {{name}}",
+    "increase": "Öka {{name}}"
   },
   "validation": {
     "required": "Obligatoriskt",
@@ -59,7 +61,10 @@
     "unspecified": "Vill inte ange"
   },
   "activity": {
-    "sedentary": { "label": "Mest stillasittande", "description": "Kontorsjobb och lite motion." },
+    "sedentary": {
+      "label": "Mest stillasittande",
+      "description": "Kontorsjobb och lite motion."
+    },
     "light": {
       "label": "Lätt aktiv",
       "description": "På benen en del av dagen, eller 1–3 pass i veckan."
@@ -68,7 +73,10 @@
       "label": "Måttligt aktiv",
       "description": "3–5 pass i veckan, eller ett aktivt jobb."
     },
-    "active": { "label": "Mycket aktiv", "description": "6–7 hårda pass i veckan." },
+    "active": {
+      "label": "Mycket aktiv",
+      "description": "6–7 hårda pass i veckan."
+    },
     "very_active": {
       "label": "Extremt aktiv",
       "description": "Fysiskt jobb plus hård träning varje dag."
@@ -79,8 +87,14 @@
       "label": "Bygga muskler",
       "description": "En långsam, jämn ökning som stödjer muskeltillväxt."
     },
-    "lose_fat": { "label": "Gå ner i fett", "description": "Tappa fett och behåll musklerna." },
-    "recomp": { "label": "Rekomp", "description": "Ungefär samma vikt men mindre fett." },
+    "lose_fat": {
+      "label": "Gå ner i fett",
+      "description": "Tappa fett och behåll musklerna."
+    },
+    "recomp": {
+      "label": "Rekomp",
+      "description": "Ungefär samma vikt men mindre fett."
+    },
     "strength": {
       "label": "Bli starkare",
       "description": "Fokus på styrka, vikten hålls ungefär lika."
@@ -92,9 +106,18 @@
     "approxKg": "Ungefär {{kg}} kg per vecka"
   },
   "experience": {
-    "novice": { "label": "Nybörjare", "description": "Mindre än ett år av regelbunden träning." },
-    "intermediate": { "label": "Medelvan", "description": "1–3 år av regelbunden träning." },
-    "advanced": { "label": "Avancerad", "description": "Mer än 3 år av regelbunden träning." }
+    "novice": {
+      "label": "Nybörjare",
+      "description": "Mindre än ett år av regelbunden träning."
+    },
+    "intermediate": {
+      "label": "Medelvan",
+      "description": "1–3 år av regelbunden träning."
+    },
+    "advanced": {
+      "label": "Avancerad",
+      "description": "Mer än 3 år av regelbunden träning."
+    }
   },
   "diet": {
     "vegetarian": "Vegetarisk",

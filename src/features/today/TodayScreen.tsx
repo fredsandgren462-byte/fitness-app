@@ -11,6 +11,7 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { useCurrentTarget, useLatestWeight, useToday } from '../profile/hooks';
 import { TargetSummary } from '../targets/TargetViews';
+import { TodayWorkoutCard } from '../training/TrainScreen';
 
 function InfoCard({ icon, title, body }: { icon: IconName; title: string; body: string }) {
   const { spacing } = useTheme();
@@ -73,7 +74,7 @@ export function TodayScreen() {
         </View>
       ) : null}
 
-      <InfoCard icon="barbell-outline" title={t('workout.title')} body={t('workout.empty')} />
+      <TodayWorkoutCard today={today} />
       <InfoCard icon="moon-outline" title={t('sleep.title')} body={t('sleep.empty')} />
       {weight ? (
         <InfoCard

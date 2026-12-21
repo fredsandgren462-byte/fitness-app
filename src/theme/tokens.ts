@@ -21,6 +21,12 @@ export interface ColorTokens {
   success: string;
   focus: string;
   overlay: string;
+  /** Chart series line/bars: ≥ 3:1 on surface, lightness kept in the chart band per mode. */
+  chart: string;
+  /** Chart gridlines and axes: hairline, recessive. */
+  chartGrid: string;
+  /** Wash behind a target range (e.g. 10–20 sets). */
+  chartBand: string;
 }
 
 const dark: ColorTokens = {
@@ -39,6 +45,9 @@ const dark: ColorTokens = {
   success: '#5ED39A',
   focus: '#8AB4FF',
   overlay: 'rgba(0,0,0,0.6)',
+  chart: '#3DB47E',
+  chartGrid: '#2C3440',
+  chartBand: 'rgba(167,176,189,0.16)',
 };
 
 const light: ColorTokens = {
@@ -57,6 +66,9 @@ const light: ColorTokens = {
   success: '#0F6B42',
   focus: '#1F5FD1',
   overlay: 'rgba(0,0,0,0.4)',
+  chart: '#12784A',
+  chartGrid: '#D5DAE1',
+  chartBand: 'rgba(82,92,105,0.12)',
 };
 
 export const palettes = { dark, light } as const;

@@ -11,6 +11,8 @@ interface DbContextValue {
   name: DbName;
   repos: Repos;
   bus: ChangeBus;
+  /** The same clock the repositories use, so screens and stored times agree (fake in tests). */
+  clock: Clock;
 }
 
 const DbContext = createContext<DbContextValue | null>(null);
@@ -42,7 +44,7 @@ export function DatabaseProvider({
   const value = useMemo<DbContextValue>(() => {
     const { db } = openAppDatabase(name);
     const bus = createChangeBus();
-    return { name, bus, repos: createRepos({ db, clock, newId, bus }) };
+    return { name, bus, clock, repos: createRepos({ db, clock, newId, bus }) };
   }, [name, clock, newId]);
   const [status, setStatus] = useState<Status>({ state: 'migrating' });
 
@@ -53,7 +55,11 @@ export function DatabaseProvider({
     // seed demo data after migrations and re-run when the database changes.
     migrate(db as Parameters<typeof migrate>[0], migrations)
       .then(() => {
+        value.repos.exercises.syncCatalog();
         onReady?.({ name, db, repos: value.repos });
+        // After seeding: builds the progress caches once (first launch after migration 0002, or
+        // after a change to the derivation rules).
+        value.repos.progress.ensureDerived();
         if (!cancelled) setStatus({ state: 'ready' });
       })
       .catch((e: unknown) => {

@@ -109,7 +109,7 @@ erDiagram
     EXERCISE ||--o{ WORKOUT_EXERCISE : "performed as"
     WORKOUT_EXERCISE ||--o{ SET_ENTRY : "has"
     SET_ENTRY |o--o{ PERSONAL_RECORD : "sets"
-    WORKOUT_EXERCISE ||--|| EXERCISE_SESSION_STAT : "summarised by"
+    WORKOUT ||--o{ EXERCISE_SESSION_STAT : "one per exercise"
 
     FOOD ||--o{ FOOD_SERVING : "has portions"
     RECIPE ||--o{ RECIPE_ITEM : "made of"
@@ -142,10 +142,8 @@ erDiagram
         text effort_scale "rir|rpe"
         int  rest_compound_s "120"
         int  rest_isolation_s "90"
-        real increment_upper_kg "2.5"
-        real increment_lower_kg "5"
-        int  weekly_sets_min "10"
-        int  weekly_sets_max "20"
+        real progression_upper_kg "2.5"
+        real progression_lower_kg "5"
         real protein_g_per_kg
         real fat_min_pct "25"
         int  sleep_target_min "480"
@@ -184,7 +182,7 @@ erDiagram
         text seed_key "null for custom"
         text name "custom only; seeded names come from i18n"
         text equipment
-        text movement_pattern "squat|hinge|push_h|push_v|pull_h|pull_v|carry|lunge|isolation|cardio"
+        text movement_pattern "squat|hinge|push_h|push_v|pull_h|pull_v|carry|lunge|isolation|core|cardio"
         text load_type "external|bodyweight_plus|assisted|time|distance_time"
         text body_region "upper|lower|core|full"
         int  default_rest_s
@@ -217,12 +215,15 @@ erDiagram
     WORKOUT {
         text id PK
         text routine_id FK "null = freestyle"
+        text title "routine name when started"
         int  started_at
-        int  ended_at
+        int  ended_at "null = in progress"
         int  tz_offset_min
         text day_key
         real bodyweight_kg "snapshot for BW/assisted lifts"
         text notes
+        int  rest_started_at "running rest timer (null = none)"
+        int  rest_duration_s
     }
     WORKOUT_EXERCISE {
         text id PK
@@ -230,8 +231,10 @@ erDiagram
         text exercise_id FK
         int  position
         text superset_group
+        int  target_sets
         int  rep_min
         int  rep_max
+        int  rest_s "null = exercise/settings default"
         text notes
     }
     SET_ENTRY {
@@ -249,23 +252,35 @@ erDiagram
         text notes
     }
     PERSONAL_RECORD {
-        text id PK
-        text exercise_id FK
-        text set_entry_id FK
+        text id PK "workout:exercise:kind"
+        text exercise_id
+        text workout_id
+        text set_entry_id "null for session volume"
         text kind "max_load|reps_at_load|e1rm|session_volume"
         real value
-        real at_load_kg "for reps_at_load"
+        real previous_value
+        real load_kg
+        int  reps
         int  achieved_at
     }
     EXERCISE_SESSION_STAT {
-        text workout_exercise_id PK
-        text exercise_id
+        text workout_id PK
+        text exercise_id PK
         text day_key
-        real best_e1rm_kg
+        int  started_at
+        real best_e1rm_kg "Epley"
+        real best_e1rm_brzycki_kg
         real top_load_kg
         int  top_reps
         real volume_kg
-        real hard_sets
+        int  hard_sets
+        int  working_sets
+        int  best_duration_s
+        real total_distance_m
+    }
+    DERIVED_STATE {
+        text name PK
+        int  version "rebuild when rules change"
     }
     FOOD {
         text id PK
@@ -393,7 +408,7 @@ erDiagram
 ```
 
 👤 user tables: PROFILE, SETTINGS, TARGET, CHECK_IN, EXERCISE (custom), EXERCISE_MUSCLE, ROUTINE, ROUTINE_EXERCISE, WORKOUT, WORKOUT_EXERCISE, SET_ENTRY, FOOD, FOOD_SERVING, RECIPE, RECIPE_ITEM, MEAL_SLOT, FOOD_LOG, WATER_LOG, DAY_STATUS, WEIGHT_ENTRY, SLEEP_ENTRY, TIP_FEEDBACK.
-⚙️ derived: PERSONAL_RECORD, EXERCISE_SESSION_STAT, DAILY_SUMMARY, MUSCLE_WEEK_VOLUME.
+⚙️ derived: PERSONAL_RECORD, EXERCISE_SESSION_STAT, DAILY_SUMMARY, MUSCLE_WEEK_VOLUME (plus DERIVED_STATE, their version marker).
 
 Notes:
 
@@ -457,7 +472,7 @@ fitness-app/
 
 ## 5. Phases & acceptance criteria
 
-Every phase ends with: typecheck, lint and tests green locally **and in CI** → the 5-line summary + "how to try it on your iPhone" + test checklist → commit(s) pushed to `main` and tagged `phase-N` → **I stop until you say go**. Known gaps are logged in §7 of this file.
+Every phase ends with: typecheck, lint and tests green locally **and in CI** → the 5-line summary + "how to try it on your iPhone" + test checklist → commit(s) pushed to a `claude/phase-N` branch, which you merge into `main` with a pull request → **I stop until you say go**. Known gaps are logged in §7 of this file.
 
 **How you try each phase** (same every time): on your computer `git pull && npm install && npx expo start` → scan the QR with the iPhone Camera → it opens in Expo Go. (Phone and computer on the same Wi-Fi; if that's awkward, `npx expo start --tunnel`.)
 
@@ -478,13 +493,13 @@ Acceptance (✔ = covered by automated tests; 📱 = check on your iPhone):
 
 Exercise library (~100 seeded, translated names, muscles/equipment/pattern/load type) + custom exercises · routines (create, reorder, supersets, rep ranges, rest) · **live workout**: start from routine or freestyle, set row pre-filled from last time, **log a set in 1 tap (✓) or 2 (adjust + ✓)**, "last: 80 kg × 8, 8, 7" inline, one-tap repeat last set, set type, RIR/RPE, notes, supersets, rest timer that auto-starts (in-app countdown + haptics, plus a **local notification so it fires with the phone locked**), screen kept awake, survives force-quit mid-workout · plate calculator · bodyweight / assisted / cardio (time, distance) · history list (virtualized) + session detail, edit/delete with undo · **basic "Export everything (JSON)"** (share sheet). This is brought forward from Phase 7 because your real data starts here and lives inside Expo Go (see R5).
 
-Acceptance:
+Acceptance (✔ = covered by automated tests; 📱 = check on your iPhone):
 
-- [ ] Logging a pre-filled set = 1 tap; changed reps/weight = 2 taps (RNTL test counts presses).
-- [ ] Rest-timer notification arrives with the phone locked and is cancelled if you log the next set early.
-- [ ] Force-quit mid-workout → reopen → workout and timer resume correctly (timer is timestamp-based).
-- [ ] Previous-session numbers are correct across freestyle and routine workouts.
-- [ ] JSON export opens the iOS share sheet with a valid file.
+- [x] ✔ Logging a pre-filled set = 1 tap; changed reps/weight = 2 taps (RNTL test counts presses).
+- [ ] 📱 Rest-timer notification arrives with the phone locked. ✔ It is scheduled for the timer's end, replaced when you log the next set early, and cancelled on Skip, inside a superset and on Finish.
+- [ ] 📱 Force-quit mid-workout → reopen → workout and timer resume. ✔ Remount test: sets, remaining rest (timestamp-based) and the alert come back from the database.
+- [x] ✔ Previous-session numbers are correct across freestyle and routine workouts (both directions).
+- [ ] 📱 JSON export opens the iOS share sheet. ✔ The file validates against the export schema and holds every table.
 
 ### Phase 2B — Training progress
 
@@ -492,10 +507,11 @@ e1RM (Epley and Brzycki, both labelled; Epley is the one number used for charts,
 
 Acceptance:
 
-- [ ] Each suggestion and PR states its rule and numbers (e.g. "All 3 sets hit 10 reps (top of 8–10) → +2.5 kg").
-- [ ] Warm-ups never count toward PRs or hard sets; secondary muscles count ½.
-- [ ] Charts are readable by VoiceOver (summary label + data table fallback).
-- [ ] Domain tests cover: no history, single session, gaps of weeks, bodyweight/assisted loads.
+- [x] ✔ Each suggestion and PR states its rule and numbers (e.g. "Last time every set at 80 kg reached the top of 8–12 reps (12, 12, 12). Rule: then add 2.5 kg and start again at 8 reps.").
+- [x] ✔ Warm-ups never count toward PRs or hard sets; secondary muscles count ½.
+- [x] ✔ Charts are readable by VoiceOver (summary label + data table fallback).
+- [x] ✔ Domain tests cover: no history, single session, gaps of weeks, bodyweight/assisted loads.
+- [ ] 📱 The record celebration (haptic + badge pop) feels right, and with Reduce Motion on the badge just appears.
 
 ### Phase 3 — Nutrition
 
@@ -599,16 +615,70 @@ Deviations from the plan above, and why:
 
 Open questions carried forward: R1 (SDK 59 upgrade), R4 (generic food table licence), R7 (OFF contact).
 
+**Phase 2A (2026-12-20).** 293 tests in 16 suites; typecheck, lint, format and iOS bundle pass.
+Deviations and decisions:
+
+- Library: 104 exercises (en + sv names). A `core` movement pattern was added so planks and
+  crunches get isolation-length rest, not compound rest.
+- New routine exercises start at 3 sets × 8–12 reps (cited in `src/domain/training/constants.ts`).
+- `workout.title` keeps the routine's name as it was when you started, so renaming or deleting a
+  routine never rewrites history. The running rest timer lives on the workout row
+  (`rest_started_at`, `rest_duration_s`), which is what makes it survive a force-quit.
+- Pre-fill (in order): the same set last time → today's previous set of that type → last time's
+  last set → **today's last set of any type** (so the first working set after warm-ups starts from
+  the last warm-up) → the routine's lower rep bound.
+- Set type and RIR/RPE chips sit under the ✓ button; leaving them alone logs a working set with no
+  effort, so the 1-tap path is unchanged. "Repeat" (copy icon) logs today's last set exactly.
+- Rest alerts: one fixed notification id, so a new rest replaces the pending alert; permission is
+  asked the first time you start a workout, not at launch. In the app the end of rest is a haptic
+  instead of a banner. Expo Go prints a "not fully supported" warning for expo-notifications
+  (that is about remote push); it is filtered from the on-screen log in `logbox.ts`.
+- Times of day follow the phone's region format (18:05 or 6:05 PM) instead of a fixed 24-hour clock.
+- Pushes to `main` and tag pushes are refused from this cloud session, so each phase is a branch
+  and a pull request you merge. No `phase-N` tags.
+- Not yet (Phase 2B as planned): PRs, e1RM, charts, progression suggestions, 90-day training demo
+  data. The export is one-way until the import in Phase 7.
+
+**Phase 2B (2026-12-21).** 371 tests in 20 suites; typecheck, lint, format and iOS bundle pass.
+Deviations and decisions:
+
+- Derived tables (migration 0002): one stats row per exercise per **workout** (two blocks of the
+  same exercise in one workout are one session), records, weekly hard sets per muscle. They are
+  rewritten in the same transaction as every set write, have no soft delete and are left out of
+  the export. `rebuildDerived()` runs after a day-boundary or week-start change and once on launch
+  when `derived_state.version` is older than the code's (so Phase 2A data gets its stats on first
+  open). Tests check that incremental updates equal a full rebuild after edits, deletes and undo.
+- Records: one per kind per exercise per workout (the best set that session). Your first session
+  is the baseline, not a record. The live celebration compares each set with everything before it,
+  including earlier sets today. Timed and cardio exercises get stats and charts but no records yet.
+- A "hard set" is any non-warm-up set unless its logged effort says it was easier than 4 reps in
+  reserve (RPE 6); no effort logged counts as hard (Refalo 2023). The 10–20 range is a cited
+  constant, not a setting (the settings table in §3 listed it as editable; say if you want that).
+- Suggestions are computed from the last session when you open the exercise, shown with their rule
+  and numbers, and an "add weight" step pre-fills the next working set, so following it is still
+  one tap. Dumbbells, kettlebells and bands use their own step; settings hold the upper/lower step.
+- Stall: at least 3 sessions and 21 days since the best e1RM; a break of more than 14 days starts
+  the count again. Deload weight is 10 % off rounded **down** to a loadable step; if a lighter
+  week was already taken, it suggests a variation instead.
+- Charts: our own react-native-svg line chart (the only new dependency, Expo Go compatible).
+  VoiceOver reads one summary sentence; "Show data" opens the full table. Tap the plot to read a
+  point. Metrics without data are hidden (no e1RM for sets above 10 reps).
+- Exercise screen: `/exercises/[id]` is now the progress page; editing your own exercise moved to
+  `/exercises/[id]/edit`.
+- Demo data: an upper/lower split 4×/week that follows the same progression rule, with a bench
+  stall in the last month and a squat deload mid-way. A demo opened before this phase keeps its old
+  data until you tap "Regenerate demo data".
+
 ## 8. Languages
 
 Phase 1: English (source) + Swedish. Phase 7 adds: Spanish, Portuguese (BR), French, German, Italian, Dutch, Polish, Danish, Norwegian Bokmål, Finnish, Turkish, Russian, Ukrainian, Arabic (RTL), Hindi, Indonesian, Vietnamese, Japanese, Korean, Chinese (Simplified). Adding another later = one folder of JSON files; `src/i18n/i18n.test.ts` fails CI on missing keys, broken `{{placeholders}}` or missing plural forms. Exercise names are translated; food names come from OFF in your language when available, otherwise as published by the source.
 
 ## 9. Other defaults (change any of these by saying so)
 
-- Units: metric (kg, cm, kcal), 24-hour clock, week starts Monday, day ends at 04:00. Stored canonically, so lb/ft display could be added later without migrations.
+- Units: metric (kg, cm, kcal), clock format from the phone's region, week starts Monday, day ends at 04:00. Stored canonically, so lb/ft display could be added later without migrations.
 - Effort: RIR by default, RPE switchable. Rest: 2:00 compounds, 1:30 isolation, per-exercise override. Bar 20 kg; plates 25/20/15/10/5/2.5/1.25 kg.
 - Meal slots: Breakfast, Lunch, Dinner, Snacks (editable). Water tracking off.
 - Check-in day: Monday. Max one target change per 7 days.
 - Privacy: no accounts, analytics or crash reporting. Network only for food lookups (and AI if you turn it on).
-- Git: commits pushed to `main` after checks pass, tagged `phase-N`; CI runs on every push.
+- Git: each phase on a `claude/phase-N` branch, merged into `main` by you through a pull request; CI runs on every push and pull request.
 - App display name: "Fitness" (placeholder; rename any time).

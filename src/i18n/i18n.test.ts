@@ -115,4 +115,8 @@ describe('createFormatters', () => {
     expect(createFormatters('sv-SE').day('2026-03-29' as DayKey)).toBe('söndag 29 mars');
     expect(stockholm(Date.parse('2026-03-29T12:00:00Z'))).toBe(120); // DST day still prints correctly
   });
+  it('formats a wall-clock time in the locale style', () => {
+    expect(createFormatters('sv-SE').time(18, 5)).toBe('18:05');
+    expect(createFormatters('en-US').time(18, 5).replace(/\s/g, ' ')).toBe('6:05 PM');
+  });
 });

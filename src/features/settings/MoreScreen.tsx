@@ -11,9 +11,11 @@ import { ListRow, Section, SwitchRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
 import { useCurrentTarget, useSettings } from '../profile/hooks';
 import { formatBoundary } from './format';
+import { useExport } from './useExport';
 
 export function MoreScreen() {
-  const { t } = useTranslation(['settings', 'common', 'targets']);
+  const { t } = useTranslation(['settings', 'common', 'targets', 'training']);
+  const exporter = useExport();
   const router = useRouter();
   const format = useFormat();
   const language = useLanguage();
@@ -63,6 +65,12 @@ export function MoreScreen() {
           onPress={() => router.push('/settings/language')}
         />
         <ListRow
+          testID="row-training"
+          icon="barbell-outline"
+          label={t('training:settings.title')}
+          onPress={() => router.push('/settings/training')}
+        />
+        <ListRow
           icon="time-outline"
           label={t('day.title')}
           value={formatBoundary(settings.dayBoundaryMin)}
@@ -71,6 +79,13 @@ export function MoreScreen() {
       </Section>
 
       <Section title={t('sections.data')}>
+        <ListRow
+          testID="row-export"
+          icon="share-outline"
+          label={t('training:export.row')}
+          value={exporter.busy ? t('common:status.loading') : undefined}
+          onPress={() => void exporter.run()}
+        />
         <SwitchRow
           testID="demo-switch"
           label={t('demo.title')}

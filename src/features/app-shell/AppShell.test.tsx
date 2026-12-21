@@ -47,6 +47,26 @@ beforeEach(() => {
   });
 });
 
+/** An onboarded user in the app database, as if they had finished onboarding earlier. */
+function onboard() {
+  const { createRepos } =
+    jest.requireActual<typeof import('@/db/repositories')>('@/db/repositories');
+  const { createChangeBus } = jest.requireActual<typeof import('@/db/bus')>('@/db/bus');
+  const handle = createTestDatabase();
+  mockDbs.set('app', handle);
+  const repos = createRepos({
+    db: handle.db,
+    clock: { now: () => Date.now(), offsetAt: () => 60 },
+    newId: () => 'seed-' + Math.random().toString(36).slice(2),
+    bus: createChangeBus(),
+  });
+  repos.actions.completeOnboarding({
+    profile: { ...EXAMPLE_PROFILE, dietTags: [] },
+    weightKg: 86,
+    timeZone: 'Europe/Stockholm',
+  });
+}
+
 describe('app shell', () => {
   it('sends a new user to onboarding', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
@@ -55,29 +75,13 @@ describe('app shell', () => {
   });
 
   it('opens Today for an onboarded user, and every tab renders', async () => {
-    const { createRepos } =
-      jest.requireActual<typeof import('@/db/repositories')>('@/db/repositories');
-    const { createChangeBus } = jest.requireActual<typeof import('@/db/bus')>('@/db/bus');
-    const handle = createTestDatabase();
-    mockDbs.set('app', handle);
-    const repos = createRepos({
-      db: handle.db,
-      clock: { now: () => Date.now(), offsetAt: () => 60 },
-      newId: () => 'seed-' + Math.random().toString(36).slice(2),
-      bus: createChangeBus(),
-    });
-    repos.actions.completeOnboarding({
-      profile: { ...EXAMPLE_PROFILE, dietTags: [] },
-      weightKg: 86,
-      timeZone: 'Europe/Stockholm',
-    });
-
+    onboard();
     await renderRouter(APP_DIR, { initialUrl: '/' });
     expect(await screen.findByTestId('target-summary')).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
 
     for (const [tab, text] of [
-      ['Train', /Workout logging arrives/],
+      ['Train', /Start empty workout/],
       ['Food', /Food logging/],
       ['Body', /Body weight and sleep/],
     ] as const) {
@@ -86,6 +90,34 @@ describe('app shell', () => {
     }
     await fireEvent.press(screen.getByLabelText('More'));
     expect(await screen.findByText('Profile and goal')).toBeOnTheScreen();
+  });
+
+  it('logs a workout through the real routes: Train, workout, picker, history', async () => {
+    onboard();
+    await renderRouter(APP_DIR, { initialUrl: '/train' });
+    await fireEvent.press(await screen.findByTestId('start-empty'));
+    expect(await screen.findByTestId('workout-add')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/workout');
+
+    await fireEvent.press(screen.getByTestId('workout-add'));
+    await fireEvent.changeText(await screen.findByTestId('picker-search'), 'bench barbell');
+    expect(screen).toHavePathname('/exercises/pick');
+    await fireEvent.press(screen.getByText('Bench press (barbell)'));
+
+    expect(await screen.findByText('Bench press (barbell)')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/workout');
+    const reps = screen.getByLabelText('Reps');
+    await fireEvent.press(screen.getByLabelText('Increase Weight'));
+    await fireEvent.changeText(reps, '5');
+    await fireEvent.press(screen.getByLabelText('Log set 1: 20 kg × 5'));
+    expect(await screen.findByLabelText('Set 1: 20 kg × 5. Edit')).toBeOnTheScreen();
+    expect(screen.getByTestId('rest-bar')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('workout-finish'));
+    expect(await screen.findByText('Workout saved')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByTestId('row-history'));
+    expect(await screen.findByText(/1 exercise · 1 set/)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/history');
   });
 
   it('demo mode seeds 90 days in a separate database and shows a banner', async () => {

@@ -8,6 +8,16 @@ import {
 } from '@/domain/time/dayKey';
 import { DEFAULT_FAT_PCT } from '@/domain/energy/constants';
 import { PROFILE_LIMITS } from '@/domain/profile/types';
+import {
+  DEFAULT_BAR_KG,
+  DEFAULT_PLATES_KG,
+  DEFAULT_REST_COMPOUND_S,
+  DEFAULT_REST_ISOLATION_S,
+  REST_LIMITS_S,
+} from '@/domain/training/constants';
+import { DEFAULT_PROGRESSION_KG, PROGRESSION_STEP_LIMITS_KG } from '@/domain/training/progression';
+import { EFFORT_SCALES, type EffortScale } from '@/domain/training/types';
+import { DERIVED_TABLES, refreshWeeks } from '../derived/training';
 import { settings } from '../schema';
 import { writeTx, type AppDatabase, type RepoDeps } from '../types';
 
@@ -24,6 +34,15 @@ export interface AppSettings {
   proteinGPerKg: number;
   fatPct: number;
   allowBelowBmr: boolean;
+  effortScale: EffortScale;
+  barKg: number;
+  /** Plate sizes available, heaviest first. */
+  platesKg: number[];
+  restCompoundS: number;
+  restIsolationS: number;
+  /** Double-progression load steps (kg) for upper- and lower-body lifts. */
+  progressionUpperKg: number;
+  progressionLowerKg: number;
 }
 
 export type SettingsPatch = Partial<Omit<AppSettings, 'id'>>;
@@ -36,9 +55,18 @@ export const DEFAULT_SETTINGS: Omit<AppSettings, 'id'> = {
   proteinGPerKg: 1.8,
   fatPct: DEFAULT_FAT_PCT,
   allowBelowBmr: false,
+  effortScale: 'rir',
+  barKg: DEFAULT_BAR_KG,
+  platesKg: [...DEFAULT_PLATES_KG],
+  restCompoundS: DEFAULT_REST_COMPOUND_S,
+  restIsolationS: DEFAULT_REST_ISOLATION_S,
+  progressionUpperKg: DEFAULT_PROGRESSION_KG.upperKg,
+  progressionLowerKg: DEFAULT_PROGRESSION_KG.lowerKg,
 };
 
 const L = PROFILE_LIMITS;
+const restSeconds = z.number().int().min(REST_LIMITS_S.min).max(REST_LIMITS_S.max);
+const stepKg = z.number().min(PROGRESSION_STEP_LIMITS_KG.min).max(PROGRESSION_STEP_LIMITS_KG.max);
 export const settingsPatchSchema = z
   .object({
     locale: z.string().min(2).max(35).nullable(),
@@ -60,6 +88,16 @@ export const settingsPatchSchema = z
     proteinGPerKg: z.number().min(L.proteinGPerKg.min).max(L.proteinGPerKg.max),
     fatPct: z.number().min(L.fatPct.min).max(L.fatPct.max),
     allowBelowBmr: z.boolean(),
+    effortScale: z.enum(EFFORT_SCALES),
+    barKg: z.number().min(0).max(50),
+    platesKg: z
+      .array(z.number().positive().max(50))
+      .max(20)
+      .transform((a) => [...new Set(a)].sort((x, y) => y - x)),
+    restCompoundS: restSeconds,
+    restIsolationS: restSeconds,
+    progressionUpperKg: stepKg,
+    progressionLowerKg: stepKg,
   })
   .partial();
 
@@ -77,7 +115,20 @@ function toSettings(row: Row): AppSettings {
     proteinGPerKg: row.proteinGPerKg,
     fatPct: row.fatPct,
     allowBelowBmr: row.allowBelowBmr,
+    effortScale: row.effortScale,
+    barKg: row.barKg,
+    platesKg: JSON.parse(row.platesKg) as unknown,
+    restCompoundS: row.restCompoundS,
+    restIsolationS: row.restIsolationS,
+    progressionUpperKg: row.progressionUpperKg,
+    progressionLowerKg: row.progressionLowerKg,
   });
+}
+
+/** Settings → column values (plates are stored as JSON text). */
+function toColumns(patch: SettingsPatch) {
+  const { platesKg, ...rest } = patch;
+  return platesKg === undefined ? rest : { ...rest, platesKg: JSON.stringify(platesKg) };
 }
 
 export function selectSettings(db: AppDatabase): AppSettings | null {
@@ -102,6 +153,7 @@ export function ensureSettings(
   const row = {
     id: deps.newId(),
     ...DEFAULT_SETTINGS,
+    platesKg: JSON.stringify(DEFAULT_SETTINGS.platesKg),
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
@@ -119,7 +171,7 @@ export function updateSettings(
   const current = ensureSettings(db, deps);
   const next: AppSettings = { ...current, ...valid };
   db.update(settings)
-    .set({ ...valid, updatedAt: deps.clock.now() })
+    .set({ ...toColumns(valid), updatedAt: deps.clock.now() })
     .where(isNull(settings.deletedAt))
     .run();
   return next;
@@ -141,7 +193,14 @@ export function createSettingsRepo(deps: RepoDeps) {
       return selectSettings(deps.db) ?? { id: '', ...DEFAULT_SETTINGS };
     },
     update(patch: SettingsPatch): AppSettings {
-      return writeTx(deps, ['settings'], (tx) => updateSettings(tx, deps, patch));
+      const weekChange = patch.weekStartsOn !== undefined;
+      return writeTx(deps, weekChange ? ['settings', ...DERIVED_TABLES] : ['settings'], (tx) => {
+        const before = ensureSettings(tx, deps);
+        const next = updateSettings(tx, deps, patch);
+        // Weekly volume is keyed by the first day of the week.
+        if (next.weekStartsOn !== before.weekStartsOn) refreshWeeks(tx, null, next.weekStartsOn);
+        return next;
+      });
     },
     today(): DayKey {
       return todayKey(deps, this.get());

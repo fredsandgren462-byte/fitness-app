@@ -20,7 +20,9 @@ export function createTestDatabase(): { db: AppDatabase; sqlite: Database.Databa
 }
 
 /** Repos wired to an in-memory DB, a fake clock (default 2026-12-20 12:00 Stockholm) and counting ids. */
-export function createTestRepos(opts: { nowIso?: string; offsetMin?: number } = {}) {
+export function createTestRepos(
+  opts: { nowIso?: string; offsetMin?: number; withCatalog?: boolean } = {},
+) {
   const { db, sqlite } = createTestDatabase();
   const clock = fixedClock(Date.parse(opts.nowIso ?? '2026-12-20T11:00:00Z'), opts.offsetMin ?? 60);
   let n = 0;
@@ -34,7 +36,10 @@ export function createTestRepos(opts: { nowIso?: string; offsetMin?: number } = 
     originalEmit(tables);
   };
   const deps: RepoDeps = { db, clock, newId, bus };
-  return { repos: createRepos(deps), deps, clock, sqlite, emitted };
+  const repos = createRepos(deps);
+  if (opts.withCatalog !== false) repos.exercises.syncCatalog();
+  emitted.length = 0;
+  return { repos, deps, clock, sqlite, emitted };
 }
 
 /** The worked example used across tests: 34-year-old man, 182 cm, 86 kg, moderate, losing 0.5 %/week. */

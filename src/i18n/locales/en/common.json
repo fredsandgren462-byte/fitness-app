@@ -45,7 +45,9 @@
   "a11y": {
     "stepOf": "Step {{current}} of {{total}}",
     "selected": "selected",
-    "opensScreen": "Opens {{screen}}"
+    "opensScreen": "Opens {{screen}}",
+    "decrease": "Decrease {{name}}",
+    "increase": "Increase {{name}}"
   },
   "validation": {
     "required": "Required",
@@ -59,7 +61,10 @@
     "unspecified": "Prefer not to say"
   },
   "activity": {
-    "sedentary": { "label": "Mostly sitting", "description": "Desk job and little exercise." },
+    "sedentary": {
+      "label": "Mostly sitting",
+      "description": "Desk job and little exercise."
+    },
     "light": {
       "label": "Lightly active",
       "description": "On your feet part of the day, or 1–3 workouts a week."
@@ -68,7 +73,10 @@
       "label": "Moderately active",
       "description": "3–5 workouts a week, or an active job."
     },
-    "active": { "label": "Very active", "description": "6–7 hard workouts a week." },
+    "active": {
+      "label": "Very active",
+      "description": "6–7 hard workouts a week."
+    },
     "very_active": {
       "label": "Extremely active",
       "description": "Physical job plus hard daily training."
@@ -79,7 +87,10 @@
       "label": "Build muscle",
       "description": "A slow, steady gain to support muscle growth."
     },
-    "lose_fat": { "label": "Lose fat", "description": "Lose fat while keeping your muscle." },
+    "lose_fat": {
+      "label": "Lose fat",
+      "description": "Lose fat while keeping your muscle."
+    },
     "recomp": {
       "label": "Recomp",
       "description": "Stay about the same weight while getting leaner."
@@ -95,9 +106,18 @@
     "approxKg": "About {{kg}} kg per week"
   },
   "experience": {
-    "novice": { "label": "Beginner", "description": "Less than a year of regular training." },
-    "intermediate": { "label": "Intermediate", "description": "1–3 years of regular training." },
-    "advanced": { "label": "Advanced", "description": "More than 3 years of regular training." }
+    "novice": {
+      "label": "Beginner",
+      "description": "Less than a year of regular training."
+    },
+    "intermediate": {
+      "label": "Intermediate",
+      "description": "1–3 years of regular training."
+    },
+    "advanced": {
+      "label": "Advanced",
+      "description": "More than 3 years of regular training."
+    }
   },
   "diet": {
     "vegetarian": "Vegetarian",

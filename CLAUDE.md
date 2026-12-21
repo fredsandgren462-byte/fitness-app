@@ -24,8 +24,9 @@ In the cloud sandbox api.expo.dev is blocked: prefix Expo CLI commands with `EXP
 ## Workflow rules
 
 - One phase at a time (see PLAN.md §5). A phase ends with typecheck, lint, format:check, tests and
-  bundle:check all green, a 5-line summary with phone test steps, a commit and a `phase-N` tag. Do
-  not start the next phase until the user says go.
+  bundle:check all green, a 5-line summary with phone test steps, and commits pushed to a
+  `claude/phase-N` branch (pushes to `main` and tags are refused from the cloud session; the user
+  merges a pull request). Do not start the next phase until the user says go.
 - Check library versions and APIs against official docs or the installed package, not memory.
   Prefer no new dependency; any new one must work in **Expo Go** (no custom native code).
 - **Never invent nutrition data.** Every food value comes from a cited source (Open Food Facts,
@@ -58,13 +59,18 @@ src/domain     Pure TypeScript. No React/RN/Expo/Drizzle/Zod/i18n, no I/O, no Da
 - **Zod at every boundary**: repository inputs, JSON columns read back from SQLite, form steps,
   imports and (later) network responses.
 - **Every record** has `id` (UUID text), `created_at`, `updated_at`, `deleted_at` (soft delete).
-  Deleting is soft and offers Undo through a toast; restore clears `deleted_at`.
+  Deleting is soft and offers Undo through a toast; restore clears `deleted_at`. The exception is
+  **derived tables** (`src/db/schema/derived.ts`): caches with no soft delete, never exported.
 - **Canonical units in storage**: kg, cm, g, kcal, minutes. Convert only for display/input.
 - **Time**: instants are UTC epoch ms. Each record also stores `tz_offset_min` (minutes east of
   UTC at that instant) and a `day_key` (`YYYY-MM-DD`) computed with the user's day boundary
   (default 04:00). Use `dayKeyFor` / `resolveLocalTime` from `src/domain/time`; never derive days
   from `Intl` time zones (Hermes support is unconfirmed). Changing the boundary recomputes keys.
-- **Heavy stats are computed at save time** (derived tables, Phase 2B+), never while rendering.
+- **Heavy stats are computed at save time** (derived tables), never while rendering. Any write
+  that changes logged sets, their workout or an exercise's muscles/load type calls the refreshers
+  in `src/db/derived/` inside the same transaction and lists `DERIVED_TABLES` in `writeTx`.
+  Changing a derivation rule? Bump `DERIVED_VERSION`: every database rebuilds once on launch.
+  Tests compare the incremental result with `rebuildDerived()`.
 - **Lists are virtualized** (FlatList/SectionList) once they can grow.
 - Demo mode uses a separate `demo.db`, seeded deterministically (`src/db/seed/demo.ts`). Real data
   in `app.db` is never touched by it.
@@ -78,6 +84,13 @@ src/domain     Pure TypeScript. No React/RN/Expo/Drizzle/Zod/i18n, no I/O, no Da
   `test/render.tsx` renders a screen with all providers on a real in-memory database
   (better-sqlite3 + the same migrations), and `expectAccessibleControls()` checks names and
   tap targets. `src/features/app-shell/AppShell.test.tsx` boots the real router.
+  `await screen.unmount()` too, and wrap direct repository writes made after rendering in
+  `await act(async () => …)`. Device services (notifications, haptics, share, keep-awake) are
+  mocked for every test in `test/setupAfterEnv.ts`; assert on those mocks.
+- Screens read the time with `useClock()` (the same clock the repositories use; fake in tests),
+  never `Date.now()`. Route files read params (`useLocalSearchParams`) and pass them as props, so
+  feature screens are testable without the router. Tests mock `expo-router` as
+  `{ useRouter: () => mockRouter, Stack: { Screen: () => null } }`.
 - Migrations: change the schema, run `npm run db:generate`, commit the generated SQL and
   `meta/`. Never edit a generated migration. Add a repository test for the new table.
 - i18n: every user-facing string goes in `src/i18n/locales/en/*.json` first, with the same keys in
@@ -100,10 +113,17 @@ src/domain     Pure TypeScript. No React/RN/Expo/Drizzle/Zod/i18n, no I/O, no Da
 
 - Expo Go runs only the newest SDK. When SDK 59 becomes stable, upgrade before the user's Expo Go
   updates (`npx expo install expo@^59 --fix`, then the full check). See PLAN.md R1.
+- `expo-notifications` works in Expo Go for LOCAL notifications only (the rest timer). Its
+  import-time warning about Expo Go is about remote push and is filtered in `logbox.ts`.
 - Hermes lacks `Intl.PluralRules` (polyfilled by `intl-pluralrules` in `index.ts`) and
   `formatToParts`/`timeZone` on iOS are unconfirmed: don't use them.
 - Victory Native needs a newer Skia than Expo Go ships: charts are our own react-native-svg
-  components with pure maths in `src/domain/charts` (Phase 2B+).
+  components (`src/ui/LineChart.tsx`, `TargetBars.tsx`) with pure maths in `src/domain/charts`.
+  VoiceOver must be able to read every chart: a spoken summary plus a data table (LineChart) or
+  one labelled element per bar (TargetBars). Colours come from the `chart*` tokens.
+- Animations check Reduce Motion (`useReduceMotion` in `src/ui`). React Native's Jest setup mocks
+  `AccessibilityInfo.isReduceMotionEnabled` as resolving `false`; a test that changes it must put
+  that back (`mockResolvedValue(false)`), not `mockRestore()`.
 - ESLint stays on v9: `eslint-plugin-react` (via eslint-config-expo) does not run on ESLint 10 yet.
 - Drizzle's expo-sqlite driver is synchronous; repositories are typed against
   `BaseSQLiteDatabase<'sync', …>` so the same code runs on better-sqlite3 in Jest.

@@ -3,7 +3,8 @@ import { computeTargets } from '@/domain/energy/targets';
 import { PROFILE_LIMITS, type Profile } from '@/domain/profile/types';
 import { ageFromBirthYear, dayKeyFor, type DayKey } from '@/domain/time/dayKey';
 import { eq } from 'drizzle-orm';
-import { weightEntry } from '../schema';
+import { DERIVED_TABLES, rebuildDerived } from '../derived/training';
+import { weightEntry, workout } from '../schema';
 import { writeTx, type AppDatabase, type RepoDeps } from '../types';
 import { selectProfile, upsertProfile, type ProfileRecord } from './profile';
 import { ensureSettings, todayKey, updateSettings, type AppSettings } from './settings';
@@ -128,12 +129,15 @@ export function recalculateTargets(deps: RepoDeps): {
 
 /**
  * Changing when a day starts re-derives every stored day key from its UTC instant and offset,
- * so history moves to the right days. Calendar-only dates (target effective days) are unchanged.
+ * so history moves to the right days, then rebuilds the training caches that are keyed by day.
+ * Calendar-only dates (target effective days) are unchanged.
  */
 export function changeDayBoundary(deps: RepoDeps, dayBoundaryMin: number): { updated: number } {
-  return writeTx(deps, ['settings', 'weight_entry'], (tx) => {
-    updateSettings(tx, deps, { dayBoundaryMin });
-    const rows = tx
+  return writeTx(deps, ['settings', 'weight_entry', 'workout', ...DERIVED_TABLES], (tx) => {
+    const s = updateSettings(tx, deps, { dayBoundaryMin });
+    const now = deps.clock.now();
+    let updated = 0;
+    const weights = tx
       .select({
         id: weightEntry.id,
         at: weightEntry.measuredAt,
@@ -142,17 +146,33 @@ export function changeDayBoundary(deps: RepoDeps, dayBoundaryMin: number): { upd
       })
       .from(weightEntry)
       .all();
-    let updated = 0;
-    for (const r of rows) {
+    for (const r of weights) {
       const key = dayKeyFor(r.at, r.off, dayBoundaryMin);
       if (key !== r.key) {
         tx.update(weightEntry)
-          .set({ dayKey: key, updatedAt: deps.clock.now() })
+          .set({ dayKey: key, updatedAt: now })
           .where(eq(weightEntry.id, r.id))
           .run();
         updated++;
       }
     }
+    const workouts = tx
+      .select({
+        id: workout.id,
+        at: workout.startedAt,
+        off: workout.tzOffsetMin,
+        key: workout.dayKey,
+      })
+      .from(workout)
+      .all();
+    for (const r of workouts) {
+      const key = dayKeyFor(r.at, r.off, dayBoundaryMin);
+      if (key !== r.key) {
+        tx.update(workout).set({ dayKey: key, updatedAt: now }).where(eq(workout.id, r.id)).run();
+        updated++;
+      }
+    }
+    rebuildDerived(tx, s.weekStartsOn);
     return { updated };
   });
 }

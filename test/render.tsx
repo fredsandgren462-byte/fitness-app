@@ -24,7 +24,9 @@ export async function renderScreen(
     <SafeAreaProvider initialMetrics={METRICS}>
       <ThemeProvider preference="dark">
         <I18nProvider preferred={opts.language ?? 'en'} deviceTags={['en-US']}>
-          <TestDbProvider value={{ name: 'app', repos: test.repos, bus: test.deps.bus }}>
+          <TestDbProvider
+            value={{ name: 'app', repos: test.repos, bus: test.deps.bus, clock: test.clock }}
+          >
             {ui}
             <ToastHost />
           </TestDbProvider>
